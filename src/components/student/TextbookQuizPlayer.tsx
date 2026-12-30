@@ -7,7 +7,7 @@ import type { TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings
 import { stageAt, textbookStages } from '@/lib/practice-bridge/textbook-stages';
 import { MAX_HEARTS, REFILL_HEARTS, XP_PER_CORRECT, starsForScore } from '@/lib/practice-bridge/game-progress';
 import PracticeMascot from './PracticeMascot';
-import { isEnglish, playEffect, speakEnglish, unlockAudio } from './practice-audio';
+import { answerToRead, isEnglish, playEffect, speakEnglish, stopSpeech, unlockAudio } from './practice-audio';
 import styles from './textbook-quiz-player.module.css';
 
 type Answer = { questionId: string; selected: string[] };
@@ -51,6 +51,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const [leaving, setLeaving] = useState(false);
   // Only read after loading finishes, so the server and first client render agree.
   const [sound, setSound] = useState(() => typeof window === 'undefined' || localStorage.getItem(SOUND_KEY) !== 'off');
+  const [voiceBlocked, setVoiceBlocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
@@ -98,6 +99,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   // The first line is the instruction; what follows goes into the speech bubble.
   const [instruction = '', ...cueLines] = task?.split('\n') || [];
   const spoken = cueLines.length ? cueLines.find(isEnglish) : [instruction].find(isEnglish);
+  const answerSpeech = question && question.type !== 'match' ? answerToRead(cueLines, question.answer) : undefined;
   const story = hasStory ? taskParts.slice(1, -1).join('\n\n') : '';
   const isFirstReading = hasStory && !lesson?.questions.slice(0, activeIndex)
     .some(previous => previous.prompt.split('\n\n').slice(1, -1).join('\n\n') === story);
@@ -109,13 +111,31 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       : selected.length === (question.type === 'arrange' ? question.options.length : 1));
   const visibleOptions = question?.options || [];
 
+  // Read each new question aloud, after anything the last tap started.
+  useEffect(() => {
+    if (phase === 'question' && sound && spoken) speakEnglish(spoken, setVoiceBlocked, { queue: true });
+  }, [phase, activeIndex, detour, sound, spoken]);
+  useEffect(() => stopSpeech, []);
+
+  function say(text: string) {
+    if (sound && isEnglish(text)) speakEnglish(text, setVoiceBlocked);
+  }
+
+  function choose(option: string) {
+    setSelected([option]);
+    say(option);
+  }
+
   function startStage() {
     if (sound) void unlockAudio();
+    // Speaking inside this tap is also what lets phones read the questions later.
+    say("Let's go!");
     setPhase('question');
   }
 
   function matchWord(word: string) {
     if (activeMatch === null || checked || !question?.matchLabels) return;
+    say(word);
     const pairs = question.matchLabels.map((_, position) =>
       position === activeMatch ? word : selected[position] === word ? '' : selected[position] || '');
     setSelected(pairs);
@@ -125,6 +145,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
 
   function placeCard(part: string, position?: number) {
     if (!question || checked || !question.options.includes(part)) return;
+    if (!selected.includes(part)) say(part);
     setSelected(current => {
       const remaining = current.filter(value => value !== part);
       const at = Math.min(position ?? remaining.length, remaining.length);
@@ -166,7 +187,10 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   function check() {
     if (!canCheck || checked) return;
     setChecked(true);
-    if (sound) playEffect(correct ? 'correct' : 'wrong');
+    if (sound) {
+      playEffect(correct ? 'correct' : 'wrong');
+      if (answerSpeech) speakEnglish(answerSpeech, setVoiceBlocked, { delay: 450 });
+    }
     const run = correct ? streak + 1 : 0;
     setStreak(run);
     setBestStreak(current => Math.max(current, run));
@@ -179,6 +203,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   }
 
   function clearAnswer() {
+    stopSpeech();
     setSelected([]);
     setChecked(false);
     setActiveMatch(null);
@@ -250,7 +275,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
     localStorage.setItem(SOUND_KEY, sound ? 'off' : 'on');
     setSound(!sound);
     // Hearing it right away confirms that sound works on this phone.
-    if (!sound) playEffect('correct');
+    if (sound) stopSpeech();
+    else playEffect('correct');
   }
 
   // Enter checks and continues; number keys pick a choice.
@@ -266,7 +292,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
         else check();
       } else if (/^[1-9]$/.test(event.key) && !checked && question.type === 'vocabulary' && !typedChallenge && !target.closest('input, textarea')) {
         const option = question.options[Number(event.key) - 1];
-        if (option) setSelected([option]);
+        if (option) choose(option);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -297,13 +323,12 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const percent = result ? 100 : (index + (checked && !detour ? 1 : 0)) / total * 100;
   const stars = result ? starsForScore(result.score) : 0;
   const praise = streak >= 10 ? '대단해요!' : streak >= 5 ? '멋져요!' : streak >= 3 ? '잘하고 있어요!' : '정답이에요!';
-  const answerSpeech = question.type === 'match' ? undefined : [question.answer.join(' ')].find(isEnglish);
   return <main className={styles.shell}>
     <header className={styles.top}>
       <button type="button" data-tool aria-label="퀴즈 나가기" onClick={() => setLeaving(true)}><X size={28} strokeWidth={3} /></button>
       <div className={styles.track} role="progressbar" aria-label="진행도" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
         <div style={{ width: `${percent}%` }} /></div>
-      <button type="button" data-tool aria-label={sound ? '효과음 끄기' : '효과음 켜기'} onClick={toggleSound}>
+      <button type="button" data-tool aria-label={sound ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>
         {sound ? <Volume2 size={24} /> : <VolumeX size={24} />}</button>
       <strong className={styles.hearts} aria-label={`하트 ${hearts}개`}><Heart key={hearts} size={26} fill="currentColor" aria-hidden />{hearts}</strong>
     </header>
@@ -340,6 +365,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
     {phase === 'question' && <>
       <section className={styles.content} key={`${activeIndex}-${detour?.kind ?? 'main'}`}>
       <span className={styles.badge}>{detour ? detour.kind === 'refill' ? '하트 채우기' : `틀린 문제 복습 · ${detour.queue.length}개 남음` : `${stageNames[stageIndex]} · ${index + 1}/${total}`}</span>
+      {voiceBlocked && sound && <p role="status" className={styles.note}>이 화면에서는 영어 발음이 나오지 않아요. Safari나 Chrome에서 열어 보세요.</p>}
       <h1 className={styles.task}>{instruction}</h1>
       {hasStory && <details key={question.id} className={styles.story} open={isFirstReading || Boolean(detour)}>
         <summary>{isGR ? 'Read the story' : '이야기 읽기'}</summary>
@@ -348,7 +374,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       {(cueLines.length > 0 || spoken) && <div className={styles.cue}>
         <PracticeMascot size={92} mood={checked ? correct ? 'cheer' : 'sad' : 'happy'} />
         <div className={styles.bubble}>
-          {spoken && <button type="button" data-tool aria-label="영어 듣기" onClick={() => speakEnglish(spoken)}><Volume2 size={22} /></button>}
+          {spoken && <button type="button" data-tool aria-label="영어 듣기" onClick={() => speakEnglish(spoken, setVoiceBlocked)}><Volume2 size={22} /></button>}
           <p>{cueLines.join('\n') || '소리로 들어 보세요'}</p>
         </div>
       </div>}
@@ -359,7 +385,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
           <div aria-label="뜻 카드">
             {question.matchLabels?.map((label, position) => <button key={label} type="button"
               disabled={checked} aria-pressed={activeMatch === position}
-              onClick={() => setActiveMatch(position)}>
+              onClick={() => { setActiveMatch(position); say(label); }}>
               {label}{selected[position] && <small>↔ {selected[position]}</small>}
             </button>)}
           </div>
@@ -410,7 +436,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
         : <div className={styles.choices}>{visibleOptions.map((option, position) =>
           <button key={option} aria-pressed={selected[0] === option} disabled={checked}
             data-result={checked && selected[0] === option ? correct ? 'right' : 'wrong' : undefined}
-            className={selected[0] === option ? styles.picked : ''} onClick={() => setSelected([option])}>
+            className={selected[0] === option ? styles.picked : ''} onClick={() => choose(option)}>
             <span aria-hidden="true">{position + 1}</span>{option}</button>)}</div>}
       </section>
       <footer className={`${styles.footer} ${checked ? correct ? styles.success : styles.tryAgain : ''}`}>
@@ -419,7 +445,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
             <strong>{correct ? praise : '아쉬워요!'}{correct && streak >= 3 && <span>{streak}문제 연속 정답</span>}</strong>
             {!correct && <p><b>정답</b> {answerText(question, question.answer)}</p>}
             <p>{question.explanation}</p>
-            {answerSpeech && <button type="button" data-tool className={styles.listen} onClick={() => speakEnglish(answerSpeech)}><Volume2 size={18} /> 정답 듣기</button>}
+            {answerSpeech && <button type="button" data-tool className={styles.listen} onClick={() => speakEnglish(answerSpeech, setVoiceBlocked)}><Volume2 size={18} /> 정답 듣기</button>}
           </div>}
           {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
           <button className={styles.mainButton} disabled={checked ? saving : !canCheck} onClick={checked ? next : check}>

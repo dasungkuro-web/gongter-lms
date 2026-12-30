@@ -49,15 +49,48 @@ export function playEffect(name: keyof typeof melodies) {
 
 export const isEnglish = (text: string) => /[a-z]/i.test(text) && !/[^\x20-\x7e‘’“”–—]/.test(text) && !text.includes('___');
 
-export function speakEnglish(text: string) {
-  if (!('speechSynthesis' in window)) return;
+let speechTimer = 0;
+
+export function stopSpeech() {
+  speech = null;
+  window.clearTimeout(speechTimer);
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+/**
+ * Reads English aloud. `onBlocked` reports whether this browser stays silent,
+ * which happens inside some chat apps and on phones without an English voice.
+ */
+export function speakEnglish(text: string, onBlocked: (blocked: boolean) => void, { queue = false, delay = 0 } = {}) {
+  if (!('speechSynthesis' in window)) { onBlocked(true); return; }
   const synth = window.speechSynthesis;
-  // Kept outside the function: some browsers drop an utterance nothing refers to.
-  speech = new SpeechSynthesisUtterance(text);
-  speech.lang = 'en-US';
-  speech.rate = 0.9;
+  window.clearTimeout(speechTimer);
   // Cancelling an idle queue can swallow the next sentence on Android.
-  if (synth.speaking || synth.pending) synth.cancel();
-  synth.resume();
-  synth.speak(speech);
+  if (!queue && (synth.speaking || synth.pending)) synth.cancel();
+  const start = () => {
+    // Kept outside the function: some browsers drop an utterance nothing refers to.
+    const current = speech = new SpeechSynthesisUtterance(text);
+    current.lang = 'en-US';
+    current.rate = 0.9;
+    const silent = window.setTimeout(() => { if (speech === current) onBlocked(true); }, 5000);
+    current.onstart = () => { window.clearTimeout(silent); onBlocked(false); };
+    // A muted tab ends at once without starting; that says nothing about the browser.
+    current.onend = () => window.clearTimeout(silent);
+    current.onerror = event => {
+      window.clearTimeout(silent);
+      if (event.error !== 'canceled' && event.error !== 'interrupted') onBlocked(true);
+    };
+    synth.resume();
+    synth.speak(current);
+  };
+  // Without a delay this must stay inside the tap: iPhones only unlock speech there.
+  if (delay) speechTimer = window.setTimeout(start, delay);
+  else start();
+}
+
+/** What to read once a question is answered: the whole sentence when the answer fills its one blank. */
+export function answerToRead(cueLines: string[], answer: string[]) {
+  const words = answer.join(' ');
+  const blank = cueLines.find(line => line.split(/_{2,}/).length === 2);
+  return [blank?.replace(/_{2,}/, () => words) ?? '', words].find(isEnglish);
 }
