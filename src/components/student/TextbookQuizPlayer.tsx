@@ -7,7 +7,7 @@ import type { TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings
 import { stageAt, textbookStages } from '@/lib/practice-bridge/textbook-stages';
 import { MAX_HEARTS, REFILL_HEARTS, XP_PER_CORRECT, starsForScore } from '@/lib/practice-bridge/game-progress';
 import PracticeMascot from './PracticeMascot';
-import { isEnglish, playEffect, speakEnglish } from './practice-audio';
+import { isEnglish, playEffect, speakEnglish, unlockAudio } from './practice-audio';
 import styles from './textbook-quiz-player.module.css';
 
 type Answer = { questionId: string; selected: string[] };
@@ -110,6 +110,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const visibleOptions = question?.options || [];
 
   function startStage() {
+    if (sound) void unlockAudio();
     setPhase('question');
   }
 
@@ -248,6 +249,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   function toggleSound() {
     localStorage.setItem(SOUND_KEY, sound ? 'off' : 'on');
     setSound(!sound);
+    // Hearing it right away confirms that sound works on this phone.
+    if (!sound) playEffect('correct');
   }
 
   // Enter checks and continues; number keys pick a choice.
