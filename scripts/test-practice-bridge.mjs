@@ -177,6 +177,25 @@ try {
   assert.equal(saved.options.method, 'PUT');
   await assert.rejects(() => settings.writeTextbookDifficulties('GR101', ['easy']));
 } finally { globalThis.fetch = originalFetch; }
+const game = load('src/lib/practice-bridge/game-progress.ts');
+assert.deepEqual([40, 79, 80, 99, 100].map(game.starsForScore), [1, 1, 2, 2, 3]);
+assert.deepEqual(game.textbookLessonOf('Basic 1 교재 TIME 07 연습 퀴즈'), { courseName: 'Basic 1', time: 7 });
+assert.equal(game.textbookLessonOf('GK003 TIME 03 연습 퀴즈'), null);
+const played = (date, subject, score, quizCorrectCount, studentId = 's1') => ({ studentId, kind: 'quiz-practice', subject, score, quizCorrectCount, date, submittedAt: date + 'T09:00:00Z' });
+const played4 = [
+  played('2026-12-28', 'GK003 교재 TIME 01 연습 퀴즈', 88, 22), played('2026-12-29', 'GK003 교재 TIME 01 연습 퀴즈', 60, 15),
+  played('2026-12-26', 'GK003 TIME 03 연습 퀴즈', 100, 15), played('2026-12-30', 'GK003 교재 TIME 02 연습 퀴즈', 100, 25, 's2'),
+];
+const beforePractice = game.practiceProgress(played4, 's1', '2026-12-30');
+assert.equal(beforePractice.streak, 2, 'yesterday keeps the streak alive until today ends');
+assert.equal(beforePractice.xp, 520);
+assert.equal(beforePractice.best.get(game.lessonKey('GK003', 1)), 88);
+assert.equal(beforePractice.best.has(game.lessonKey('GK003', 2)), false, 'other students do not count');
+assert.deepEqual(beforePractice.week.map(day => day.done), [true, true, false, false, false, false, false]);
+assert.equal(beforePractice.week[0].date, '2026-12-28');
+assert.deepEqual(beforePractice.latest, { courseName: 'GK003', time: 1 });
+assert.equal(game.practiceProgress(played4, 's1', '2026-12-31').streak, 0);
+assert.equal(game.practiceProgress([played('2026-12-31', 'x', 0, 0), played('2027-01-01', 'x', 0, 0)], 's1', '2027-01-01').streak, 2);
 const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);
 console.log('Coverage:', Object.fromEntries(Object.entries(coverage).map(([id, times]) => [id, times.length])));
 console.log('PASS: signed launch, ' + lessonCount + ' textbook TIME lessons with 25 questions, skill coverage, card ordering and difficulty-aware grading');

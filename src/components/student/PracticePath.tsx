@@ -1,0 +1,158 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Check, Flame, Play, Star, Trophy, Zap } from 'lucide-react';
+import { useStore } from '@/lib/store';
+import { koreanDateStr } from '@/lib/utils';
+import { lessonKey, practiceProgress, starsForScore } from '@/lib/practice-bridge/game-progress';
+import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
+import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
+import PracticeMascot from './PracticeMascot';
+import styles from './practice-path.module.css';
+
+type Coverage = Record<string, number[]>;
+
+const plannedVolumes: Record<string, number> = {
+  PK001: 3, PK002: 3, GK001: 3, GK002: 3, GK003: 3, GR101: 3, GR102: 3, GR104: 3,
+  BASIC1: 3, BASIC2: 3, BASIC3: 3, INTERMEDIATE1: 3, INTERMEDIATE2: 3, INTERMEDIATE3: 3, INTERMEDIATE4: 3,
+};
+const zigzag = [0, 44, 66, 44, 0, -44, -66, -44];
+const volumeOf = (time: number) => Math.ceil(time / 12);
+const timeLabel = (time: number) => String(time).padStart(2, '0');
+
+function timeRanges(times: number[]) {
+  const ranges: [number, number][] = [];
+  for (const time of times) {
+    const last = ranges.at(-1);
+    if (last && time === last[1] + 1) last[1] = time;
+    else ranges.push([time, time]);
+  }
+  return ranges.map(([first, last]) => first === last ? timeLabel(first) : timeLabel(first) + '–' + timeLabel(last)).join(', ');
+}
+
+function pendingBooks(coverage: Coverage) {
+  return Object.entries(plannedVolumes).flatMap(([course, count]) => {
+    const available = coverage[course] || [];
+    return Array.from({ length: count }, (_, index) => {
+      const start = 12 * index + 1;
+      const missing = Array.from({ length: 12 }, (_, offset) => start + offset).filter(time => !available.includes(time));
+      if (!missing.length) return '';
+      const book = textbookCourseName(course) + ' ' + textbookVolumeLabel(course, index + 1);
+      return missing.length === 12 ? book : book + ' · TIME ' + timeRanges(missing);
+    }).filter(Boolean);
+  });
+}
+
+export default function PracticePath({ studentId }: { studentId: string }) {
+  const { state } = useStore();
+  const [coverage, setCoverage] = useState<Coverage | null>(null);
+  const [error, setError] = useState('');
+  // Null means "follow the student's own progress"; records can arrive after the coverage does.
+  const [picked, setPicked] = useState<{ courseId: string; volume?: number; time?: number } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/textbook-practice-status', { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error(response.status === 401 ? '학생으로 다시 로그인해 주세요.' : '교재 문제 목록을 불러오지 못했어요.');
+        const { coverage: available } = await response.json() as { coverage: Coverage };
+        if (!controller.signal.aborted) setCoverage(available);
+      } catch (cause) {
+        if (!controller.signal.aborted) setError((cause as Error).message);
+      }
+    })();
+    return () => controller.abort();
+  }, []);
+
+  if (error || !coverage) return <section className={styles.message} role="status">{error || '학습 길을 준비하는 중…'}</section>;
+  const courses = Object.keys(coverage).filter(course => coverage[course].length).sort();
+  if (!courses.length) return <section className={styles.message} role="status">등록된 교재 퀴즈가 없어요.</section>;
+
+  const progress = practiceProgress(state.testRecords, studentId, koreanDateStr());
+  const bookCourse = state.testRecords
+    .filter(record => record.studentId === studentId && record.kind === 'course-progress' && record.status === 'confirmed' && record.bookCourseId)
+    .sort((a, b) => (b.confirmedAt || b.date).localeCompare(a.confirmedAt || a.date))[0]?.bookCourseId;
+  const latestCourse = courses.find(course => textbookCourseName(course) === progress.latest?.courseName);
+  const courseId = picked?.courseId ?? latestCourse ?? courses.find(course => course === bookCourse) ?? courses[0];
+  const courseName = textbookCourseName(courseId);
+  const allTimes = coverage[courseId];
+  const bestOf = (time: number) => progress.best.get(lessonKey(courseName, time));
+  const volumes = [...new Set(allTimes.map(volumeOf))];
+  // Continue after the lesson played last, then fall back to anything still unplayed.
+  const lastTime = courseId === latestCourse ? progress.latest!.time : 0;
+  const upcoming = allTimes.find(time => time > lastTime && bestOf(time) === undefined)
+    ?? allTimes.find(time => bestOf(time) === undefined) ?? allTimes[0];
+  const volume = picked?.volume ?? volumeOf(upcoming);
+  const times = allTimes.filter(time => volumeOf(time) === volume);
+  const current = volumeOf(upcoming) === volume ? upcoming : times.find(time => bestOf(time) === undefined) ?? times[0];
+  const selected = picked?.time ?? current;
+  const cleared = times.filter(time => bestOf(time) !== undefined).length;
+  const pending = pendingBooks(coverage);
+
+  return <section className={styles.path} aria-label="교재 학습 길">
+    <div className={styles.stats}>
+      <div><Flame size={26} fill="#ff9600" color="#ff9600" aria-hidden /><strong>{progress.streak}</strong><span>일 연속</span></div>
+      <div><Zap size={26} fill="#ffc800" color="#e5a800" aria-hidden /><strong>{progress.xp.toLocaleString()}</strong><span>XP</span></div>
+    </div>
+    <ol className={styles.week} aria-label="이번 주 학습">
+      {progress.week.map(day => <li key={day.date} data-done={day.done} data-today={day.today}>
+        <span>{day.label}</span><i>{day.done && <Check size={16} strokeWidth={4} aria-label="학습 완료" />}</i>
+      </li>)}
+    </ol>
+
+    <div className={styles.pickers}>
+      <label>교재 과정
+        <select value={courseId} onChange={event => setPicked({ courseId: event.target.value })}>
+          {courses.map(course => <option key={course} value={course}>{textbookCourseName(course)}</option>)}
+        </select>
+      </label>
+      <label>교재 권
+        <select value={volume} onChange={event => setPicked({ courseId, volume: Number(event.target.value) })}>
+          {volumes.map(item => <option key={item} value={item}>{textbookVolumeLabel(courseId, item)}</option>)}
+        </select>
+      </label>
+    </div>
+
+    <header className={styles.unit}>
+      <div><small>교재 학습 길</small><h1>{courseName} {textbookVolumeLabel(courseId, volume)}</h1></div>
+      <strong>{cleared} / {times.length}</strong>
+    </header>
+
+    <ol className={styles.nodes}>
+      {times.map((time, index) => {
+        const score = bestOf(time);
+        const done = score !== undefined;
+        const stars = done ? starsForScore(score) : 0;
+        const status = done ? 'done' : time === current ? 'current' : 'open';
+        return <li key={time}>
+          <div className={styles.node} style={{ transform: `translateX(${zigzag[index % zigzag.length]}px)` }}>
+            {status === 'current' && <span className={styles.flag}>시작!</span>}
+            <button type="button" data-status={status} aria-expanded={selected === time}
+              aria-label={`TIME ${timeLabel(time)}${done ? ` 완료, 최고 ${score}점` : ''}`}
+              onClick={() => setPicked({ courseId, volume, time })}>
+              {done ? <Check size={34} strokeWidth={4} aria-hidden /> : status === 'current'
+                ? <Play size={32} fill="currentColor" aria-hidden /> : <b>{time}</b>}
+            </button>
+            <span className={styles.stars} aria-hidden="true">{done && [1, 2, 3].map(star =>
+              <Star key={star} size={17} color={star <= stars ? '#e5a800' : '#cbd5e1'} fill={star <= stars ? '#ffc800' : '#e2e8f0'} />)}</span>
+            {index % 8 === 2 && <span className={styles.mascotLeft}><PracticeMascot size={88} /></span>}
+            {index % 8 === 6 && <span className={styles.mascotRight}><PracticeMascot size={88} mood="cheer" /></span>}
+          </div>
+          {selected === time && <div className={styles.card}>
+            <strong>TIME {timeLabel(time)}</strong>
+            <p>{done ? `최고 ${score}점 · 다시 풀어 별을 모아 보세요` : `단어 · 문장 · 이야기 ${textbookQuestionCount}문제`}</p>
+            {/* The start route creates a lesson, so it must not be prefetched by next/link. */}
+            <a href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}`}>
+              {done ? '다시 도전하기' : '시작하기'}</a>
+          </div>}
+        </li>;
+      })}
+      <li className={styles.trophy} data-done={cleared === times.length}><Trophy size={52} aria-hidden />
+        <span>{cleared === times.length ? '이 권을 모두 완료했어요!' : `완주까지 ${times.length - cleared}개 남았어요`}</span></li>
+    </ol>
+
+    {pending.length > 0 && <details className={styles.pending}><summary>아직 준비 중인 교재</summary>
+      <ul>{pending.map(book => <li key={book}>{book}</li>)}</ul></details>}
+  </section>;
+}

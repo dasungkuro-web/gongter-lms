@@ -29,6 +29,9 @@ export default function StudentIdLayout({ children }: { children: React.ReactNod
     { href: `/student/${id}/makeup`, label: '보충신청', icon: CalendarClock, badge: pendingMakeup },
   ];
 
+  // The quiz player fills the screen, so the header and tab bar would cover its controls.
+  if (pathname === `/student/${id}/practice/textbook/play`) return <>{children}</>;
+
   return (
     <div style={{ minHeight: '100vh', background: '#f0f9ff', paddingBottom: 'calc(80px + env(safe-area-inset-bottom))', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'] }}>
       {/* 상단 헤더 */}
