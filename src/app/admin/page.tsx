@@ -56,7 +56,7 @@ export default function AdminDashboard() {
   const ids = new Set(students.map(s => s.id));
   const homework = state.dayHomeworks.filter(h => ids.has(h.studentId) && inWeek(h.expectedSubmitDate || homeworkReceivedDate(h)) && h.status !== 'no_hw');
   const tests = state.testRecords.filter(t => ids.has(t.studentId) && inWeek(t.date));
-  const quizzes = tests.filter(t => t.kind === 'quiz-practice');
+  const quizzes = tests.filter(t => t.kind === 'quiz-practice' && !t.practiceOnly);
   const regularTests = tests.filter(t => !t.kind);
   const attendance = state.attendanceRecords.filter(a => ids.has(a.studentId) && inWeek(a.date));
   const makeupNeeds = dashboardMakeupNeeds(students, state.attendanceRecords, range.start, range.end, today, makeupMonth);

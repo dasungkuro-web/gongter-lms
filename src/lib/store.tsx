@@ -345,6 +345,14 @@ function applyCollection(col: ColName, data: unknown, dispatch: React.Dispatch<A
   }
 }
 
+/** The built-in conditions are only a fallback for an empty table, so the first change must store all of them. */
+async function saveCondition(action: Extract<Action, { type: 'ADD_CONDITION' | 'UPDATE_CONDITION' | 'DELETE_CONDITION' }>, next: DollarCondition[]) {
+  const stored = await fbGet('lms/conditions');
+  if (!stored) return fbSetChecked('lms/conditions', Object.fromEntries(next.map(c => [c.id, c])));
+  if (action.type === 'DELETE_CONDITION') return fbDelete(`lms/conditions/${action.payload}`);
+  return fbSetChecked(`lms/conditions/${action.payload.id}`, action.payload);
+}
+
 function applyFirebaseData(data: Record<string, unknown>, dispatch: React.Dispatch<Action>) {
   const fbConditions = toArr<DollarCondition>(data.conditions);
   dispatch({ type: '_SET', payload: {
@@ -402,9 +410,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         fbDelete(`lms/students/${action.payload}`); break;
       case 'ADD_CONDITION':
       case 'UPDATE_CONDITION':
-        fbSet(`lms/conditions/${action.payload.id}`, action.payload); break;
       case 'DELETE_CONDITION':
-        fbDelete(`lms/conditions/${action.payload}`); break;
+        saveCondition(action, reducer(snap, action).dollarConditions).catch(error => {
+          console.error(error);
+          alert('달러 조건을 저장하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.');
+        }); break;
       case 'ADD_HOMEWORK':
       case 'UPDATE_HOMEWORK':
         fbSet(`lms/homework/${action.payload.id}`, action.payload); break;

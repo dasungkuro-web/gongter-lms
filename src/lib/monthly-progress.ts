@@ -1,4 +1,6 @@
 import type { AppData, Student } from './types';
+import { weeklyStars } from './practice-bridge/stars';
+import { practiceGoal } from './weekly-progress';
 import { getWeekDateRange, localDateStr, koreanDateStr } from './utils';
 
 // Calendar-month reporting is read-only; dollars reflect actual payment dates.
@@ -27,6 +29,8 @@ export function getMonthlyProgress(state: AppData, student: Student, month: stri
     attendanceCount: [...attendance.values()].filter(r => r.status === 'present' || r.status === 'late').length,
     homeworkCount: [...homework.values()].filter(r => r.status === 'confirmed' || r.status === 'approved').length,
     testCount: new Set([...tests.values()].filter(r => r.status === 'confirmed' && r.score !== null && r.maxScore > 0).map(r => r.date)).size,
+    practiceStars: weeklyStars(state.testRecords, student.id, inside),
+    practiceGoal: practiceGoal(total, state.dollarConditions.find(c => c.enabled && c.type === 'practice')),
     attitudeScore: [...attitude.values()].reduce((sum, r) => sum + r.shadowing + r.learningAttitude + r.basicAttitude, 0),
     awarded: state.awardRecords.filter(r => r.studentId === student.id && r.awardedAt && Number.isFinite(Date.parse(r.awardedAt)) && inside(koreanDateStr(new Date(r.awardedAt)))).reduce((sum, r) => sum + r.amount, 0),
   };

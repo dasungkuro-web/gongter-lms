@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readStudent, savePracticeLesson } from '@/lib/practice-bridge/database';
 import { buildTextbookLesson, textbookQuizCoverage } from '@/lib/practice-bridge/textbook';
-import { readTextbookDifficulties } from '@/lib/practice-bridge/textbook-settings';
+import { readTextbookDifficulties, type TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings';
+import { quizLevelOf } from '@/lib/practice-bridge/stars';
 import { signTicket, STUDENT_SESSION_COOKIE, verifyTicket } from '@/lib/practice-bridge/auth';
 
 export const runtime = 'nodejs';
@@ -19,11 +20,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const time = /^\d{1,2}$/.test(timeRaw) ? Number(timeRaw) : NaN;
     if (!textbookQuizCoverage()[courseId]?.includes(time))
       return NextResponse.redirect(new URL(`/student/${id}/practice?textbookUnavailable=1`, request.url));
-    const difficulties = await readTextbookDifficulties(courseId);
+    const level = quizLevelOf(query.get('level'))?.id ?? 'normal';
+    // Normal keeps the mix the admin set for the course; the other two are the same all the way through.
+    const difficulties = level === 'normal' ? await readTextbookDifficulties(courseId)
+      : Array<TextbookDifficulty>(6).fill(level === 'easy' ? 'easy' : 'challenge');
     const lesson = buildTextbookLesson(courseId, time, difficulties);
     if (!lesson) return NextResponse.redirect(new URL(`/student/${id}/practice?textbookUnavailable=1`, request.url));
     await savePracticeLesson(lesson);
     const ticket = signTicket({ purpose: 'practice-launch', studentId: id, studentName: student.name, lessonVersion: lesson.version,
+      level, ...(query.get('mode') === 'practice' && { practiceOnly: true }),
       expiresAt: Date.now() + 2 * 60 * 60 * 1000 });
     const destination = new URL(`/student/${id}/practice/textbook/play`, request.url);
     destination.searchParams.set('ticket', ticket);

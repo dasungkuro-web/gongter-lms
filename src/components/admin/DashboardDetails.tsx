@@ -364,14 +364,15 @@ export default function AdminDashboard() {
 
   // 달러 계산
   const enabledConditions = state.dollarConditions.filter(c => c.enabled);
-  const basicConditions = enabledConditions.filter(c => ['attendance', 'homework', 'test'].includes(c.type));
+  const basicConditions = enabledConditions.filter(c => ['attendance', 'homework', 'test', 'practice'].includes(c.type));
   const bonusConditions = enabledConditions.filter(c => ['attitude', 'custom'].includes(c.type));
 
   const progressFor = (id: string) => getWeeklyProgress(state, state.students.find(s => s.id === id)!, week);
   const getAchievementRate = (id: string, type: string) => {
     const p = progressFor(id);
-    const count = type === 'attendance' ? p.attendanceCount : type === 'homework' ? p.homeworkCount : type === 'test' ? p.testCount : 0;
-    return { count, total: p.total, rate: count / p.total };
+    const count = type === 'attendance' ? p.attendanceCount : type === 'homework' ? p.homeworkCount : type === 'test' ? p.testCount : type === 'practice' ? p.practiceStars : 0;
+    const total = type === 'practice' ? p.practiceGoal : p.total;
+    return { count, total, rate: Math.min(1, count / total) };
   };
   const conditionMet = (id: string, type: string) => progressFor(id).breakdown.some(c => c.type === type && c.met);
   const calcWeeklyDollars = (id: string) => progressFor(id).earned;

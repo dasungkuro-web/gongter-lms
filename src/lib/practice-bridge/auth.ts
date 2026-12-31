@@ -8,6 +8,9 @@ type Ticket = {
   studentId: string;
   studentName?: string;
   lessonVersion?: string;
+  /** Started from the practice version, so its record is marked as practice. */
+  practiceOnly?: boolean;
+  level?: 'easy' | 'normal' | 'hard';
   expiresAt: number;
   nonce: string;
 };
