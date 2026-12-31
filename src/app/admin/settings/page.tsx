@@ -24,8 +24,9 @@ function downloadCSV(filename: string, rows: Record<string, unknown>[]) {
   URL.revokeObjectURL(url);
 }
 
-const TYPE_LABELS = { attendance: '출석', homework: '숙제', test: '시험', attitude: '태도', custom: '기타' };
-const TYPE_COLORS = { attendance: '#22c55e', homework: '#3b82f6', test: '#f59e0b', attitude: '#8b5cf6', custom: '#64748b' };
+const TYPE_LABELS = { attendance: '출석', homework: '숙제', test: '시험', practice: '연습 게임', attitude: '태도', custom: '기타' };
+const TYPE_COLORS = { attendance: '#22c55e', homework: '#3b82f6', test: '#f59e0b', practice: '#0891b2', attitude: '#8b5cf6', custom: '#64748b' };
+const PRACTICE_CONDITION: Partial<DollarCondition> = { name: '연습 게임', type: 'practice', enabled: true, description: '일주일 동안 연습 게임을 끝까지 푼 날 수만큼 지급' };
 
 function ConditionModal({ condition, onSave, onClose }: { condition: Partial<DollarCondition> | null; onSave: (c: DollarCondition) => void; onClose: () => void }) {
   const [form, setForm] = useState<Partial<DollarCondition>>(condition || { enabled: true, type: 'custom' });
@@ -39,6 +40,7 @@ function ConditionModal({ condition, onSave, onClose }: { condition: Partial<Dol
       description: form.description || '',
       enabled: form.enabled !== false,
       type: form.type || 'custom',
+      ...(form.startWeek ? { startWeek: form.startWeek } : form.type === 'practice' && { startWeek: getWeekKey() }),
     });
   };
 
@@ -149,6 +151,18 @@ export default function SettingsPage() {
           </button>
         </div>
 
+        {!state.dollarConditions.some(c => c.type === 'practice') && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px', marginBottom: 12, borderRadius: 10, border: '1px dashed #0891b2', background: '#ecfeff' }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15, color: '#155e75' }}>연습 게임도 주간 달러에 넣을 수 있어요</div>
+              <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>금액을 정하면 이번 주부터, 연습 게임을 끝까지 푼 날 수만큼 지급돼요.</div>
+            </div>
+            <button onClick={() => setModal(PRACTICE_CONDITION)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', background: '#0e7490', color: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
+              <Plus size={16} /> 연습 게임 추가
+            </button>
+          </div>
+        )}
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {state.dollarConditions.map(c => (
             <div key={c.id} style={{
@@ -209,6 +223,7 @@ export default function SettingsPage() {
           <li>매주 조건 충족 여부를 확인한 후 달러 지급 페이지에서 지급합니다</li>
           <li>조건을 비활성화하면 해당 조건은 이번 주 계산에서 제외됩니다</li>
           <li>조건 추가/삭제는 즉시 적용되며, 이미 지급된 달러에는 영향을 주지 않습니다</li>
+          <li>연습 게임은 하루에 한 번만 계산합니다. 같은 날 여러 번 풀어도 하루로 세고, 점수는 상관없습니다</li>
           <li>수동 지급/차감도 가능합니다 (달러 지급 페이지에서)</li>
         </ul>
       </div>

@@ -47,6 +47,17 @@ state.dayHomeworks.push({studentId:student.id,week:'2026-W38',day:'wed',status:'
 state.attendanceRecords.push({studentId:student.id,date:'2026-09-15',status:'present'});
 p=getWeeklyProgress(state,student,'2026-W38');assert(p.earned<=p.maximum);assert.equal(p.attendanceCount,2);assert.equal(p.homeworkCount,2);
 const next = getWeeklyProgress(state,student,'2026-W39');assert.equal(next.earned,0);assert.equal(next.attendanceCount,0);assert.equal(next.homeworkCount,0);assert.equal(next.testCount,0);
+{
+  // Practice days: replays on one day count once, both versions count, other weeks and students do not.
+  const quiz=(id,date,extra={})=>({id,studentId:student.id,date,subject:'GK003 교재 TIME 01 연습 퀴즈',status:'confirmed',score:0,maxScore:100,kind:'quiz-practice',...extra});
+  const played={...state,awardRecords:[],testRecords:[quiz('q1','2026-09-14'),quiz('q2','2026-09-14',{practiceOnly:true}),quiz('q3','2026-09-08'),quiz('q4','2026-09-15',{studentId:'other'})],
+    dollarConditions:[{id:'p',name:'연습 게임',amount:4,description:'',enabled:true,type:'practice',startWeek:'2026-W38'}]};
+  let r=getWeeklyProgress(played,student,'2026-W38');
+  assert.equal(r.practiceCount,1);assert.equal(r.testCount,0);assert.equal(r.earned,2);
+  played.testRecords.push(quiz('q5','2026-09-16',{practiceOnly:true}),quiz('q6','2026-09-17'));
+  r=getWeeklyProgress(played,student,'2026-W38');assert.equal(r.practiceCount,2);assert.equal(r.earned,4);assert.equal(r.breakdown[0].met,true);
+  assert.equal(getWeeklyProgress(played,student,'2026-W37').earned,0,'weeks before the condition started pay nothing');
+}
 const before=structuredClone(state);
 const reset=reducer(state,{type:'WEEK_RESET',payload:'2099-W01'});
 assert.deepEqual({...reset,currentWeek:before.currentWeek},before);assert.equal(reset.students[0].dollars,31);assert.deepEqual(state,before);

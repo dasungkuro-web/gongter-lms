@@ -20,6 +20,12 @@ function confirmedWeekTests(state: AppData, studentId: string, inWeek: (date: st
   return [...tests.values()].filter(isConfirmedScoredTest);
 }
 
+/** Days with at least one finished practice quiz, graded or practice version; replays count once a day. */
+export function practiceDays(records: TestRecord[], studentId: string, inRange: (date: string) => boolean): number {
+  return new Set(records.filter(record => record.studentId === studentId && record.kind === 'quiz-practice'
+    && record.status === 'confirmed' && inRange(record.date)).map(record => record.date)).size;
+}
+
 function reflectedTestIds(awards: AwardRecord[], confirmedTests: TestRecord[]): Set<string> {
   const snapshotted = awards.filter(award => Array.isArray(award.includedTestIds));
   if (snapshotted.length > 0) {
@@ -57,11 +63,12 @@ export function getWeeklyProgress(state: AppData, student: Student, week: string
   const homeworkCount = Math.min(total, [...homework.values()].filter(r => r.status === 'confirmed' || r.status === 'approved').length);
   const confirmedTests = [...tests.values()].filter(isConfirmedScoredTest);
   const testCount = Math.min(total, new Set(confirmedTests.map(r => r.date)).size);
+  const practiceCount = Math.min(total, practiceDays(state.testRecords, student.id, inWeek));
   const attitude = new Map(state.attitudeRecords.filter(r => r.studentId === student.id && inWeek(r.date)).map(r => [r.date, r]));
   const attitudeScore = [...attitude.values()].reduce((s, r) => s + r.shadowing + r.learningAttitude + r.basicAttitude, 0);
-  const breakdown = state.dollarConditions.filter(c => c.enabled).map(c => {
+  const breakdown = state.dollarConditions.filter(c => c.enabled && !(c.startWeek && week < c.startWeek)).map(c => {
     const maximum = Math.max(0, Number(c.amount) || 0);
-    const count = c.type === 'attendance' ? attendanceCount : c.type === 'homework' ? homeworkCount : c.type === 'test' ? testCount : null;
+    const count = c.type === 'attendance' ? attendanceCount : c.type === 'homework' ? homeworkCount : c.type === 'test' ? testCount : c.type === 'practice' ? practiceCount : null;
     const rate = count !== null ? count / total : c.type === 'attitude' && attitudeScore >= Math.max(1, state.attitudeDollarSettings.tier3.minScore) ? 1 : 0;
     const earned = Math.min(maximum, Math.max(0, Math.round(maximum * rate)));
     return { ...c, maximum, earned, count, total, met: rate >= 1 };
@@ -87,6 +94,7 @@ export function getWeeklyProgress(state: AppData, student: Student, week: string
     attendanceCount,
     homeworkCount,
     testCount,
+    practiceCount,
     attitudeScore,
     breakdown,
     earned,

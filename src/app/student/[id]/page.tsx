@@ -254,9 +254,8 @@ export default function StudentDashboard() {
       <div style={{ background: 'white', borderRadius: 20, padding: 18, boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
         <h3 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700 }}>이번 주 달러 조건</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {state.dollarConditions.filter(c => c.enabled).map(c => {
-            const achievement = progress.breakdown.find(row => row.id === c.id)!;
-            const met = achievement.met;
+          {progress.breakdown.map(c => {
+            const met = c.met;
             const pending = c.type === 'homework' ? pendingHW > 0
               : c.type === 'test' ? lastTest?.status === 'pending' : false;
 
@@ -269,10 +268,11 @@ export default function StudentDashboard() {
                     {c.type === 'attendance' && `출석 ${attDays}일`}
                     {c.type === 'homework' && (approvedHW > 0 ? `${approvedHW}일 승인 완료` : pendingHW > 0 ? `${pendingHW}일 대기중` : '미제출')}
                     {c.type === 'test' && (lastTest ? (lastTest.status === 'confirmed' ? `${lastTest.score}점 확정` : '확정 대기중') : '미응시')}
+                    {c.type === 'practice' && `연습 게임 ${progress.practiceCount}일 / ${progress.total}일`}
                     {c.type === 'attitude' && '교사 평가'}
                   </div>
                 </div>
-                <span style={{ fontWeight: 800, fontSize: 15, color: met ? '#7c3aed' : '#94a3b8' }}>${achievement.earned} / ${achievement.maximum}</span>
+                <span style={{ fontWeight: 800, fontSize: 15, color: met ? '#7c3aed' : '#94a3b8' }}>${c.earned} / ${c.maximum}</span>
               </div>
             );
           })}

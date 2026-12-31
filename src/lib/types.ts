@@ -24,7 +24,9 @@ export interface DollarCondition {
   amount: number;
   description: string;
   enabled: boolean;
-  type: 'attendance' | 'homework' | 'test' | 'attitude' | 'custom';
+  type: 'attendance' | 'homework' | 'test' | 'practice' | 'attitude' | 'custom';
+  /** First week it counts for, so adding a condition never pays out weeks that are already over. */
+  startWeek?: string;
 }
 
 export type HomeworkDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';

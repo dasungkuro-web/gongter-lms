@@ -52,7 +52,8 @@ export default function DollarsPage() {
 
   // ── 지급 탭 로직 ──────────────────────────────────────────────
   const enabledConditions = state.dollarConditions.filter(c => c.enabled);
-  const basicConditions = enabledConditions.filter(c => ['attendance', 'homework', 'test'].includes(c.type));
+  const basicConditions = enabledConditions.filter(c => ['attendance', 'homework', 'test', 'practice'].includes(c.type));
+  const showPractice = basicConditions.some(c => c.type === 'practice');
   const bonusConditions = enabledConditions.filter(c => ['attitude', 'custom'].includes(c.type));
 
   const getWeekDates = () => {
@@ -504,6 +505,7 @@ export default function DollarsPage() {
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#0369a1', fontSize: 13 }}>출석</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#0369a1', fontSize: 13 }}>숙제</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#0369a1', fontSize: 13 }}>시험</th>
+                    {showPractice && <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#0369a1', fontSize: 13 }}>연습 게임</th>}
                     {bonusConditions.length > 0 && (
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#7c3aed', fontSize: 13 }}>⭐ 보너스</th>
                     )}
@@ -516,7 +518,7 @@ export default function DollarsPage() {
                 </thead>
                 <tbody>
                   {state.students.map((student, idx) => {
-                    const { attendanceCount, homeworkCount, testCount, total } = getAchievementCounts(student.id);
+                    const { attendanceCount, homeworkCount, testCount, practiceCount, total } = getAchievementCounts(student.id);
                     const bonusEarned = bonusConditions.reduce((s, c) => s + (conditionMet(student.id, c.type) ? c.amount : 0), 0);
                     const bonusMet = bonusConditions.filter(c => conditionMet(student.id, c.type)).length;
 
@@ -541,6 +543,9 @@ export default function DollarsPage() {
                             <div style={{ fontSize: 10, fontWeight: 700, color: '#c2410c', marginTop: 2 }}>추가 시험 +${progressFor(student.id).payableAdditionalExamDollars}</div>
                           )}
                         </td>
+                        {showPractice && <td style={{ padding: '12px 14px', textAlign: 'center', fontSize: 12, color: '#64748b' }}>
+                          <span style={{ fontWeight: 700, color: practiceCount > 0 ? '#0369a1' : '#94a3b8' }}>{practiceCount}/{total}</span>
+                        </td>}
                         {bonusConditions.length > 0 && (
                           <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                             <span style={{ fontWeight: 700, color: bonusEarned > 0 ? '#7c3aed' : '#94a3b8' }}>
@@ -611,7 +616,7 @@ export default function DollarsPage() {
               const amount = calcDollars(student.id);
               const isExpanded = selectedStudent === student.id;
               const isBatchSelected = selectedIds.has(student.id);
-              const basicEarned = progressFor(student.id).breakdown.filter(c => ['attendance','homework','test'].includes(c.type)).reduce((sum, c) => sum + c.earned, 0);
+              const basicEarned = progressFor(student.id).breakdown.filter(c => ['attendance','homework','test','practice'].includes(c.type)).reduce((sum, c) => sum + c.earned, 0);
               const bonusEarned = bonusConditions.reduce((s, c) => s + (conditionMet(student.id, c.type) ? c.amount : 0), 0);
 
               return (
