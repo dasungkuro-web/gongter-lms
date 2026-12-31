@@ -196,7 +196,7 @@ assert.equal(beforePractice.week[0].date, '2026-12-28');
 assert.deepEqual(beforePractice.latest, { courseName: 'GK003', time: 1 });
 assert.equal(game.practiceProgress(played4, 's1', '2026-12-31').streak, 0);
 assert.equal(game.practiceProgress([played('2026-12-31', 'x', 0, 0), played('2027-01-01', 'x', 0, 0)], 's1', '2027-01-01').streak, 2);
-// The practice version grades the answers but must never write a record.
+// The practice version writes a record that is marked, so it stays out of XP and stars.
 const bridge = load('src/app/api/practice-bridge/route.ts');
 const bridgeFetch = globalThis.fetch;
 try {
@@ -204,7 +204,7 @@ try {
     const writes = [];
     const playedLesson = buildTextbookLesson('BASIC1', 1);
     globalThis.fetch = async (url, options = {}) => {
-      if (options.method) writes.push(String(url));
+      if (options.method) writes.push(JSON.parse(options.body));
       const body = url.includes('/practiceLessons/') ? playedLesson : url.includes('/students/') ? { id: 's1788498346974', name: '테스트' } : null;
       return { ok: true, json: async () => body };
     };
@@ -215,7 +215,9 @@ try {
         difficulties: playedLesson.stageDifficulties, answers: playedLesson.questions.map(q => ({ questionId: q.id, selected: [...q.answer] })) } }) }));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).record.score, 100);
-    assert.equal(writes.length, practiceOnly ? 0 : 1);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].practiceOnly, practiceOnly || undefined);
+    assert.equal(game.practiceProgress(writes, 's1788498346974', writes[0].date).xp, practiceOnly ? 0 : 250);
   }
 } finally { globalThis.fetch = bridgeFetch; }
 const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);

@@ -8,7 +8,7 @@ type Ticket = {
   studentId: string;
   studentName?: string;
   lessonVersion?: string;
-  /** Graded for the student only; the result is never written to their records. */
+  /** Started from the practice version, so its record is marked as practice. */
   practiceOnly?: boolean;
   expiresAt: number;
   nonce: string;

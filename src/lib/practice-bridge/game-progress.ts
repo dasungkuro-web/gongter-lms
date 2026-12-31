@@ -4,7 +4,7 @@ export const XP_PER_CORRECT = 10;
 export const MAX_HEARTS = 5;
 export const REFILL_HEARTS = 3;
 
-type PracticeRecord = Pick<TestRecord, 'studentId' | 'kind' | 'subject' | 'score' | 'date' | 'submittedAt' | 'quizCorrectCount'>;
+type PracticeRecord = Pick<TestRecord, 'studentId' | 'kind' | 'subject' | 'score' | 'date' | 'submittedAt' | 'quizCorrectCount' | 'practiceOnly'>;
 
 /** Finishing always earns a star; 80 points earns two and a perfect score three. */
 export function starsForScore(score: number) {
@@ -26,7 +26,7 @@ function shiftDate(date: string, days: number) {
 }
 
 export function practiceProgress(records: PracticeRecord[], studentId: string, today: string) {
-  const own = records.filter(record => record.studentId === studentId && record.kind === 'quiz-practice')
+  const own = records.filter(record => record.studentId === studentId && record.kind === 'quiz-practice' && !record.practiceOnly)
     .sort((a, b) => (b.submittedAt || b.date).localeCompare(a.submittedAt || a.date));
   const dates = new Set(own.map(record => record.date));
   const best = new Map<string, number>();

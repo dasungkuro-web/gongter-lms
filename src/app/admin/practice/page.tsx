@@ -23,7 +23,7 @@ export default function AdminPracticePage() {
           <option value="">전체 학생</option>{sortedStudents.map(student => <option key={student.id} value={student.id}>{student.name.trim()}</option>)}
         </select>
       </label>
-      <div style={{ display: 'flex', gap: 16, marginTop: 16, color: '#475569', fontSize: 14 }}><span>완료 <strong>{records.length}회</strong></span><span>참여 학생 <strong>{completedStudents}명</strong></span></div>
+      <div style={{ display: 'flex', gap: 16, marginTop: 16, color: '#475569', fontSize: 14 }}><span>완료 <strong>{records.length}회</strong> (연습 버전 {records.filter(item => item.practiceOnly).length}회)</span><span>참여 학생 <strong>{completedStudents}명</strong></span></div>
     </section>
     <section style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 16, padding: '4px 18px' }}>
       {records.length === 0 ? <p style={{ padding: '20px 0', color: '#94a3b8' }}>아직 완료된 퀴즈가 없습니다.</p> : records.map(record => {
@@ -35,7 +35,7 @@ export default function AdminPracticePage() {
         })).filter(item => item.total);
         return <article key={record.id} style={{ padding: '16px 0', borderBottom: '1px solid #e2e8f0' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div><strong style={{ fontSize: 15 }}>{record.studentName}</strong><div style={{ marginTop: 4, color: '#64748b', fontSize: 12 }}>{record.subject} · {record.date} · {record.quizCorrectCount ?? '—'}/{record.quizReview?.length || 15} 정답</div></div>
+            <div><strong style={{ fontSize: 15 }}>{record.studentName}</strong>{record.practiceOnly && <span style={{ marginLeft: 7, padding: '3px 7px', borderRadius: 7, background: '#e0f2fe', color: '#075985', fontSize: 11, fontWeight: 800 }}>연습 버전</span>}<div style={{ marginTop: 4, color: '#64748b', fontSize: 12 }}>{record.subject} · {record.date} · {record.quizCorrectCount ?? '—'}/{record.quizReview?.length || 15} 정답</div></div>
             <strong style={{ fontSize: 21, color: '#4f46e5', whiteSpace: 'nowrap' }}>{record.score}점</strong>
           </div>
           {skillScores.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 9, fontSize: 12 }}>

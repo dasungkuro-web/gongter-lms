@@ -106,7 +106,7 @@ export function buildDirectorReport(data: AppData, input: ReportInput, id: strin
       const homework = data.dayHomeworks.filter(record => record.studentId === student.id && record.status !== 'no_hw' && inside(record.expectedSubmitDate || homeworkReceivedDate(record)));
       const confirmed = data.testRecords.filter(record => record.studentId === student.id && inside(record.date) && record.status === 'confirmed');
       const testSummary = testScoreSummary(data.testRecords, student.id, inside);
-      const allQuizzes = confirmed.filter(record => record.kind === 'quiz-practice');
+      const allQuizzes = confirmed.filter(record => record.kind === 'quiz-practice' && !record.practiceOnly);
       const quizzes = allQuizzes.filter(validScore);
       return { id: student.id, name: student.name.trim(), group: student.classGroup,
         ...(student.grade ? { grade: student.grade } : {}), ...(student.level ? { level: student.level } : {}),

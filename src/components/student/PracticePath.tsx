@@ -43,7 +43,7 @@ function pendingBooks(coverage: Coverage) {
   });
 }
 
-/** The practice version shows the same lessons without scores, and nothing played there is saved. */
+/** The practice version shows the same lessons without scores; its results are listed separately and earn no XP or stars. */
 export default function PracticePath({ studentId, practiceOnly = false }: { studentId: string; practiceOnly?: boolean }) {
   const { state } = useStore();
   const [coverage, setCoverage] = useState<Coverage | null>(null);

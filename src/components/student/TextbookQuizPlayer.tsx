@@ -340,7 +340,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
         <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
         <p>{lesson.stageSizes?.[stageIndex] ?? 5}문제 · {levelNames[difficulty]}</p>
         <p className={styles.note}>{lesson.course_id} · {lesson.lesson_id}{isGrammar && stageIndex === 0 && <><br />{lesson.content_notice}</>}</p>
-        {practiceOnly && stageIndex === 0 && <p className={styles.note}>연습 모드예요. 점수가 기록에 남지 않아요.</p>}
+        {practiceOnly && stageIndex === 0 && <p className={styles.note}>연습 버전이에요. 결과는 연습 기록에 남아요.</p>}
       </section>
       <footer className={styles.footer}><button className={styles.mainButton} onClick={startStage}>{stageIndex ? '계속하기' : '시작하기'}</button></footer>
     </>}
@@ -358,7 +358,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
       <section className={styles.center}>
         <PracticeMascot size={150} />
         <h1>틀린 문제를 다시 풀어 봐요</h1>
-        <p>{missed.length}문제만 다시 맞히면 끝나요.{!practiceOnly && <><br />점수는 이미 저장됐어요.</>}</p>
+        <p>{missed.length}문제만 다시 맞히면 끝나요.<br />점수는 이미 저장됐어요.</p>
       </section>
       <footer className={styles.footer}><button className={styles.mainButton} onClick={() => startDetour('review')}>복습 시작하기</button></footer>
     </>}
@@ -450,7 +450,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
           </div>}
           {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
           <button className={styles.mainButton} disabled={checked ? saving : !canCheck} onClick={checked ? next : check}>
-            {checked ? saving ? practiceOnly ? '채점 중…' : '저장 중…' : saveError ? practiceOnly ? '다시 채점하기' : '다시 저장하기' : '계속하기' : '확인'}
+            {checked ? saving ? '저장 중…' : saveError ? '다시 저장하기' : '계속하기' : '확인'}
           </button>
         </div>
       </footer>
@@ -471,7 +471,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
           <div><span>점수</span><strong>{result.score}점</strong></div>
           <div><span>걸린 시간</span><strong>{Math.floor(result.seconds / 60)}:{String(result.seconds % 60).padStart(2, '0')}</strong></div>
         </div>
-        <p className={styles.saved}>{total}문제 중 {result.correctCount}문제 정답 · 최고 {bestStreak}문제 연속 정답<br />{practiceOnly ? '연습 모드라서 점수는 저장되지 않았어요.' : '결과가 공터 LMS에 저장됐어요.'}</p>
+        <p className={styles.saved}>{total}문제 중 {result.correctCount}문제 정답 · 최고 {bestStreak}문제 연속 정답<br />{practiceOnly ? '결과가 연습 기록에 저장됐어요.' : '결과가 공터 LMS에 저장됐어요.'}</p>
         {skillSummary && <div className={styles.skillSummary}>
           {([['vocabulary', '어휘'], ['structure', '문장 구조'], ['story', '이야기 이해']] as const)
             .filter(([skill]) => skillSummary[skill].total > 0).map(([skill, name]) => <div key={skill}>
@@ -490,7 +490,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
       <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={event => event.stopPropagation()}>
         <PracticeMascot size={110} mood={result ? 'happy' : 'sad'} />
         <h2 id="leave-title">{result ? '학습 길로 돌아갈까요?' : '지금 나가면 푼 문제가 사라져요'}</h2>
-        <p>{practiceOnly ? '연습 모드라서 점수는 저장되지 않아요.' : result ? '점수는 이미 저장됐어요.' : `${total}문제를 모두 풀어야 점수와 XP가 저장돼요.`}</p>
+        <p>{result ? '점수는 이미 저장됐어요.' : `${total}문제를 모두 풀어야 ${practiceOnly ? '연습 기록이' : '점수와 XP가'} 저장돼요.`}</p>
         <button type="button" autoFocus className={styles.mainButton} onClick={() => setLeaving(false)}>계속 풀기</button>
         <a href={backUrl}>나가기</a>
       </div>

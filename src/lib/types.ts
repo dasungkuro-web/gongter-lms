@@ -81,6 +81,8 @@ export interface TestRecord {
   unitAssessmentScore?: number | null;
   submittedAt?: string;
   reviewNote?: string;
+  /** Played in the practice version: listed as a record, but kept out of XP, stars and averages. */
+  practiceOnly?: boolean;
   quizVersion?: string;
   quizStartedAt?: string;
   quizCorrectCount?: number;

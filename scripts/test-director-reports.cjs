@@ -68,6 +68,7 @@ const data = { students: [
   { studentId: 's1', date: '2026-10-14', status: 'pending', score: 20, maxScore: 20 },
   { studentId: 's1', date: '2026-10-14', status: 'confirmed', score: 20, maxScore: 20, kind: 'course-progress' },
   { studentId: 's1', date: '2026-10-14', status: 'confirmed', score: 80, maxScore: 100, kind: 'quiz-practice' },
+  { studentId: 's1', date: '2026-10-14', status: 'confirmed', score: 20, maxScore: 100, kind: 'quiz-practice', practiceOnly: true },
   { studentId: 's1', date: '2026-10-19', status: 'confirmed', score: 20, maxScore: 20 },
 ], attitudeRecords: [], reports: [] };
 assert.equal(reportRange('weekly', '2026-W42').start, '2026-10-10');
