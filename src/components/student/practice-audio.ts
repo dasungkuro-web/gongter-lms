@@ -54,14 +54,14 @@ export function playEffect(name: keyof typeof melodies) {
 export const isEnglish = (text: string) => /[a-z]/i.test(text) && !/[^\x20-\x7e‘’“”–—]/.test(text) && !text.includes('___');
 
 /** File name of a recorded phrase; scripts/practice-audio.mjs writes the files with the same rule. */
-export function audioFile(text: string) {
+export function audioFile(text: string, root = '/practice-audio') {
   let a = 0x811c9dc5, b = 0x9e3779b9;
   for (let i = 0; i < text.length; i++) {
     a = Math.imul(a ^ text.charCodeAt(i), 0x01000193);
     b = Math.imul(b ^ text.charCodeAt(i), 0x5bd1e995);
     b ^= b >>> 13;
   }
-  return `/practice-audio/${[a, b].map(part => (part >>> 0).toString(16).padStart(8, '0')).join('')}.mp3`;
+  return `${root}/${[a, b].map(part => (part >>> 0).toString(16).padStart(8, '0')).join('')}.mp3`;
 }
 
 // One player for everything: phones let a player that a tap has started play again later.
@@ -81,12 +81,12 @@ export function stopSpeech() {
  * Plays the recorded phrase. Text without a recording falls back to the phone's own voice.
  * `onBlocked` reports whether English could not be heard.
  */
-export function speakEnglish(text: string, onBlocked: (blocked: boolean) => void, { queue = false, delay = 0 } = {}) {
+export function speakEnglish(text: string, onBlocked: (blocked: boolean) => void, { queue = false, delay = 0, audioRoot = '/practice-audio' } = {}) {
   const start = () => {
     stopSpeech();
     const mine = turn;
     const audio = player ??= new Audio();
-    audio.src = audioFile(text);
+    audio.src = audioFile(text, audioRoot);
     audio.play().then(
       () => { if (mine === turn) onBlocked(false); },
       (error: DOMException) => {
