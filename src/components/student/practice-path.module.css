@@ -37,6 +37,13 @@
 .card p { margin: 5px 0 14px; font-size: 14px; }
 .card a { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; border-radius: 14px; border-bottom: 4px solid #cfe3bd; background: #fff; color: #3f8f04; padding: 13px; font-size: 17px; font-weight: 900; text-decoration: none; }
 .card a small { font-size: 13px; color: #8a5a00; }
+.card a { touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; transition: transform 0.08s, background 0.08s, opacity 0.15s; }
+.card a:active, .card a[data-state='starting'] { transform: translateY(4px) scale(0.98); border-bottom-color: transparent; background: #ffe27a; color: #5c3b00; }
+.card a[data-state='starting'] small { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #5c3b00; }
+.card a[data-state='waiting'] { opacity: 0.45; }
+.card a:focus-visible { outline: 4px solid #1cb0f6; outline-offset: 3px; }
+.spinner { width: 14px; height: 14px; border: 3px solid #5c3b0040; border-top-color: #5c3b00; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .trophy { gap: 8px; color: #94a3b8; font-size: 14px; font-weight: 800; margin-top: 18px; }
 .trophy span { color: #64748b; }
 .trophy[data-done='true'] { color: #e5a800; }
@@ -44,5 +51,5 @@
 .pending summary { cursor: pointer; }
 .pending ul { padding-left: 22px; margin-bottom: 0; }
 @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .flag { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flag { animation: none; } .card a { transition: none; } .spinner { animation-duration: 2.5s; } }
 .nodes > li:not(:first-child) .node:has(.flag) { margin-top: 32px; }

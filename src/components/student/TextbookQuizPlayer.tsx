@@ -8,7 +8,7 @@ import { stageAt, textbookStages } from '@/lib/practice-bridge/textbook-stages';
 import { MAX_HEARTS, REFILL_HEARTS } from '@/lib/practice-bridge/game-progress';
 import { gradeOf, levelOf, PASS_SCORE, starsOf, type QuizLevel } from '@/lib/practice-bridge/stars';
 import PracticeMascot from './PracticeMascot';
-import { answerToRead, isEnglish, playEffect, speakEnglish, stopSpeech, unlockAudio } from './practice-audio';
+import { answerToRead, isEnglish, playEffect, SOUND_KEY, speakEnglish, stopSpeech, unlockAudio } from './practice-audio';
 import styles from './textbook-quiz-player.module.css';
 
 type Answer = { questionId: string; selected: string[] };
@@ -16,7 +16,6 @@ type Review = { questionId: string; skill?: 'vocabulary' | 'structure' | 'story'
 type Result = { score: number; correctCount: number; seconds: number; review: Review[]; returnUrl: string };
 /** Extra practice outside the graded run: earning hearts back, or clearing mistakes at the end. */
 type Detour = { kind: 'refill' | 'review'; queue: number[] };
-const SOUND_KEY = 'gongter-practice-sound';
 const defaultDifficulties: TextbookDifficulty[] = ['easy', 'standard', 'standard', 'challenge'];
 const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase()
   .replace(/[‘’]/g, "'").replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');

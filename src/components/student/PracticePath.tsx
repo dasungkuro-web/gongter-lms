@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Check, Flame, Play, Star, Trophy } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { koreanDateStr } from '@/lib/utils';
@@ -8,6 +8,7 @@ import { lessonKey, practiceProgress } from '@/lib/practice-bridge/game-progress
 import { quizLevels } from '@/lib/practice-bridge/stars';
 import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
 import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
+import { playEffect, SOUND_KEY } from './practice-audio';
 import PracticeMascot from './PracticeMascot';
 import styles from './practice-path.module.css';
 
@@ -52,6 +53,16 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
   // Null means "follow the student's own progress"; records can arrive after the coverage does.
   const [picked, setPicked] = useState<{ courseId: string; volume?: number; time?: number } | null>(null);
 
+  // The address being opened: the server needs a moment to prepare the quiz, so the tapped level says so.
+  const [starting, setStarting] = useState('');
+
+  useEffect(() => {
+    // Coming back with the browser's back button can restore this page exactly as it was left.
+    const reset = () => setStarting('');
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -66,6 +77,15 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
     })();
     return () => controller.abort();
   }, []);
+
+  function start(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    // Opening in a new tab leaves this page as it is.
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (starting) { event.preventDefault(); return; }
+    setStarting(href);
+    navigator.vibrate?.(30);
+    if (localStorage.getItem(SOUND_KEY) !== 'off') playEffect('start');
+  }
 
   if (error || !coverage) return <section className={styles.message} role="status">{error || '학습 길을 준비하는 중…'}</section>;
   const courses = Object.keys(coverage).filter(course => coverage[course].length).sort();
@@ -143,9 +163,13 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
             <strong>TIME {timeLabel(time)}</strong>
             <p>{textbookQuestionCount}문제 · 어려울수록 별을 더 많이 받아요</p>
             {/* The start route creates a lesson, so it must not be prefetched by next/link. */}
-            {quizLevels.map(level => <a key={level.id} href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}&level=${level.id}${practiceOnly ? '&mode=practice' : ''}`}>
+            {quizLevels.map(level => {
+              const href = `/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}&level=${level.id}${practiceOnly ? '&mode=practice' : ''}`;
+              return <a key={level.id} href={href} data-state={starting === href ? 'starting' : starting ? 'waiting' : undefined}
+                aria-disabled={starting ? true : undefined} onClick={event => start(event, href)}>
               <span>{level.icon} {level.name}</span>
-              <small>{best?.grades[level.id] ? `통과! 별 ${best.grades[level.id]! * level.times}개` : `별 최대 ${3 * level.times}개`}</small></a>)}
+              {starting === href ? <small role="status"><i className={styles.spinner} aria-hidden />준비 중…</small> : <small>{best?.grades[level.id] ? `통과! 별 ${best.grades[level.id]! * level.times}개` : `별 최대 ${3 * level.times}개`}</small>}</a>;
+            })}
           </div>}
         </li>;
       })}

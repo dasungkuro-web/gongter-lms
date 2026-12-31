@@ -1,8 +1,12 @@
+/** Holds 'off' when the student has muted the quiz. */
+export const SOUND_KEY = 'gongter-practice-sound';
+
 let context: AudioContext | null = null;
 let speech: SpeechSynthesisUtterance | null = null;
 
 // Phone speakers barely reproduce low tones, so every note stays above 300 Hz.
 const melodies = {
+  start: [[523, 0], [784, 0.08]],
   correct: [[660, 0], [880, 0.1]],
   wrong: [[392, 0], [311, 0.15]],
   finish: [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36]],

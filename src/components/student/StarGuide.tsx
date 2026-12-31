@@ -22,7 +22,7 @@ export default function StarGuide({ studentId }: { studentId: string }) {
 
   const student = state.students.find(item => item.id === studentId);
   const reward = student && getWeeklyProgress(state, student, state.currentWeek).breakdown.find(row => row.type === 'practice');
-  const { streak, bonusToday } = practiceProgress(state.testRecords, studentId, koreanDateStr());
+  const { streak, bonusToday, bonusCount } = practiceProgress(state.testRecords, studentId, koreanDateStr());
   const daysDone = bonusToday ? STREAK_DAYS : streak % STREAK_DAYS;
   return <section className={styles.guide}>
     {reward && <div className={styles.week}>
@@ -30,15 +30,16 @@ export default function StarGuide({ studentId }: { studentId: string }) {
       <progress aria-label="이번 주 달러 별" max={reward.total} value={Math.min(reward.count ?? 0, reward.total)} />
     </div>}
     <div className={styles.streak}>
-      <strong>{bonusToday ? `🎁 ${STREAK_DAYS}일 연속 성공! 보너스 별 ${STREAK_BONUS}개` : `🎁 ${STREAK_DAYS - daysDone}일 더 이어서 하면 보너스 별 ${STREAK_BONUS}개`}</strong>
+      <strong>{bonusToday ? `🎁 ${streak}일 연속 성공! 보너스 별 ${STREAK_BONUS}개` : `🎁 ${STREAK_DAYS - daysDone}일 더 이어서 하면 보너스 별 ${STREAK_BONUS}개`}</strong>
       <span aria-label={`${STREAK_DAYS}일 중 ${daysDone}일`}>{Array.from({ length: STREAK_DAYS }, (_, index) => <i key={index} data-done={index < daysDone}>{index + 1}</i>)}</span>
+      {bonusCount > 0 && <p>지금까지 보너스 <b>{bonusCount}번</b> · 별 <b>{bonusCount * STREAK_BONUS}개</b>가 쌓였어요!</p>}
     </div>
     <details ref={guide}>
       <summary>⭐ 별 모으는 방법</summary>
       <ol>
         <li><b>난이도를 골라요.</b> 어려울수록 별이 많아요.</li>
         <li><b>60점부터 통과!</b> 점수가 높을수록 별이 많아요.</li>
-        <li><b>{STREAK_DAYS}일 연속으로 하면 보너스!</b> 별 {STREAK_BONUS}개를 더 받아요.</li>
+        <li><b>{STREAK_DAYS}일 연속으로 하면 보너스!</b> {STREAK_DAYS}일마다 별 {STREAK_BONUS}개가 계속 쌓여요.</li>
         <li><b>몇 번이든 다시 해도 돼요.</b> 모은 별은 줄지 않아요.</li>
       </ol>
       <table>

@@ -191,6 +191,14 @@ const played4 = [
   played('2026-12-28', 'GK003 교재 TIME 01 연습 퀴즈', 88, 22), played('2026-12-29', 'GK003 교재 TIME 01 연습 퀴즈', 60, 15),
   played('2026-12-26', 'GK003 TIME 03 연습 퀴즈', 100, 15), played('2026-12-30', 'GK003 교재 TIME 02 연습 퀴즈', 100, 25, 's2'),
 ];
+{
+  // Eight days in a row: two bonuses on top of the stars for the games, and a later gap takes none away.
+  const days = Array.from({ length: 8 }, (_, i) => ({ studentId: 's1', kind: 'quiz-practice', subject: 'GK003 교재 TIME 01 연습 퀴즈', score: 100, quizLevel: 'easy', date: `2026-12-0${i + 1}` }));
+  const now = game.practiceProgress(days, 's1', '2026-12-08');
+  assert.deepEqual([now.stars, now.bonusCount, now.bonusToday], [8 * 3 + 2 * 6, 2, true]);
+  const later = game.practiceProgress(days, 's1', '2026-12-20');
+  assert.deepEqual([later.stars, later.bonusCount, later.streak], [36, 2, 0]);
+}
 const beforePractice = game.practiceProgress(played4, 's1', '2026-12-30');
 assert.equal(beforePractice.streak, 2, 'yesterday keeps the streak alive until today ends');
 assert.equal(beforePractice.stars, 12);

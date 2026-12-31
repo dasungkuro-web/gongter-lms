@@ -54,6 +54,7 @@ export function practiceProgress(records: PracticeRecord[], studentId: string, t
   return {
     stars: own.reduce((sum, record) => sum + starsOf(record), bonuses.length * STREAK_BONUS),
     bonusToday: bonuses.includes(today),
+    bonusCount: bonuses.length,
     streak, week, best,
     latest: path.map(record => textbookLessonOf(record.subject)).find(Boolean) ?? null,
   };
