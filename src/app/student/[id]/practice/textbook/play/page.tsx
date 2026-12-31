@@ -12,5 +12,5 @@ export default async function TextbookPlayPage({ params, searchParams }: {
   const session = verifyTicket((await cookies()).get(STUDENT_SESSION_COOKIE)?.value, 'student-session');
   const launch = verifyTicket(ticket, 'practice-launch');
   if (!session || !launch || session.studentId !== id || launch.studentId !== id) redirect('/student');
-  return <TextbookQuizPlayer studentId={id} ticket={ticket!} practiceOnly={launch.practiceOnly === true} />;
+  return <TextbookQuizPlayer studentId={id} ticket={ticket!} level={launch.level} practiceOnly={launch.practiceOnly === true} />;
 }

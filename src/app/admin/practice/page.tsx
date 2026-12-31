@@ -3,6 +3,7 @@
 import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
+import { starSummary } from '@/lib/practice-bridge/stars';
 import PracticeQuestionManager from '@/components/admin/PracticeQuestionManager';
 import TextbookPracticeOverview from '@/components/admin/TextbookPracticeOverview';
 
@@ -35,7 +36,7 @@ export default function AdminPracticePage() {
         })).filter(item => item.total);
         return <article key={record.id} style={{ padding: '16px 0', borderBottom: '1px solid #e2e8f0' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div><strong style={{ fontSize: 15 }}>{record.studentName}</strong>{record.practiceOnly && <span style={{ marginLeft: 7, padding: '3px 7px', borderRadius: 7, background: '#e0f2fe', color: '#075985', fontSize: 11, fontWeight: 800 }}>연습 버전</span>}<div style={{ marginTop: 4, color: '#64748b', fontSize: 12 }}>{record.subject} · {record.date} · {record.quizCorrectCount ?? '—'}/{record.quizReview?.length || 15} 정답</div></div>
+            <div><strong style={{ fontSize: 15 }}>{record.studentName}</strong>{record.practiceOnly && <span style={{ marginLeft: 7, padding: '3px 7px', borderRadius: 7, background: '#e0f2fe', color: '#075985', fontSize: 11, fontWeight: 800 }}>연습 버전</span>}<div style={{ marginTop: 4, color: '#64748b', fontSize: 12 }}>{record.subject} · {record.date} · {record.quizCorrectCount ?? '—'}/{record.quizReview?.length || 15} 정답</div><div style={{ marginTop: 4, color: '#a56a00', fontSize: 12, fontWeight: 800 }}>{starSummary(record)}</div></div>
             <strong style={{ fontSize: 21, color: '#4f46e5', whiteSpace: 'nowrap' }}>{record.score}점</strong>
           </div>
           {skillScores.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 9, fontSize: 12 }}>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { DollarCondition } from '@/lib/types';
 import { Plus, Edit2, Trash2, Save, X, ToggleLeft, ToggleRight, Download, RefreshCw } from 'lucide-react';
+import { DEFAULT_DAILY_STARS } from '@/lib/practice-bridge/stars';
 import { getWeekKey, getLearningWeekRange } from '@/lib/utils';
 
 function downloadCSV(filename: string, rows: Record<string, unknown>[]) {
@@ -26,7 +27,7 @@ function downloadCSV(filename: string, rows: Record<string, unknown>[]) {
 
 const TYPE_LABELS = { attendance: '출석', homework: '숙제', test: '시험', practice: '연습 게임', attitude: '태도', custom: '기타' };
 const TYPE_COLORS = { attendance: '#22c55e', homework: '#3b82f6', test: '#f59e0b', practice: '#0891b2', attitude: '#8b5cf6', custom: '#64748b' };
-const PRACTICE_CONDITION: Partial<DollarCondition> = { name: '연습 게임', type: 'practice', enabled: true, description: '일주일 동안 연습 게임을 끝까지 푼 날 수만큼 지급' };
+const PRACTICE_CONDITION: Partial<DollarCondition> = { name: '연습 게임', type: 'practice', enabled: true, description: '연습 게임에서 모은 별만큼 지급' };
 
 function ConditionModal({ condition, onSave, onClose }: { condition: Partial<DollarCondition> | null; onSave: (c: DollarCondition) => void; onClose: () => void }) {
   const [form, setForm] = useState<Partial<DollarCondition>>(condition || { enabled: true, type: 'custom' });
@@ -41,6 +42,7 @@ function ConditionModal({ condition, onSave, onClose }: { condition: Partial<Dol
       enabled: form.enabled !== false,
       type: form.type || 'custom',
       ...(form.startWeek ? { startWeek: form.startWeek } : form.type === 'practice' && { startWeek: getWeekKey() }),
+      ...(form.type === 'practice' && { dailyStars: form.dailyStars || DEFAULT_DAILY_STARS }),
     });
   };
 
@@ -69,6 +71,15 @@ function ConditionModal({ condition, onSave, onClose }: { condition: Partial<Dol
               {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
+          {form.type === 'practice' && <div>
+            <label htmlFor="daily-stars" style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>전액을 받으려면 하루에 모을 별</label>
+            <select id="daily-stars" value={form.dailyStars || DEFAULT_DAILY_STARS} onChange={e => setForm(f => ({ ...f, dailyStars: Number(e.target.value) }))}>
+              <option value={3}>3개 · 쉬움에서 상</option>
+              <option value={6}>6개 · 보통에서 상 (기본)</option>
+              <option value={9}>9개 · 어려움에서 상</option>
+            </select>
+            <p style={{ margin: '6px 0 0', fontSize: 12, lineHeight: 1.6, color: '#64748b' }}>주 5일 수업이면 별 {5 * (form.dailyStars || DEFAULT_DAILY_STARS)}개를 모을 때 ${form.amount || 0} 전액, 절반을 모으면 절반을 받아요. 1달러 단위로 반올림합니다.</p>
+          </div>}
           <div>
             <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>설명 (선택)</label>
             <textarea value={form.description || ''} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} placeholder="조건에 대한 설명을 입력하세요" />
@@ -155,7 +166,7 @@ export default function SettingsPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px', marginBottom: 12, borderRadius: 10, border: '1px dashed #0891b2', background: '#ecfeff' }}>
             <div>
               <div style={{ fontWeight: 700, fontSize: 15, color: '#155e75' }}>연습 게임도 주간 달러에 넣을 수 있어요</div>
-              <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>금액을 정하면 이번 주부터, 연습 게임을 끝까지 푼 날 수만큼 지급돼요.</div>
+              <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>금액을 정하면 이번 주부터, 모은 별만큼 지급돼요.</div>
             </div>
             <button onClick={() => setModal(PRACTICE_CONDITION)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', background: '#0e7490', color: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
               <Plus size={16} /> 연습 게임 추가
@@ -223,7 +234,7 @@ export default function SettingsPage() {
           <li>매주 조건 충족 여부를 확인한 후 달러 지급 페이지에서 지급합니다</li>
           <li>조건을 비활성화하면 해당 조건은 이번 주 계산에서 제외됩니다</li>
           <li>조건 추가/삭제는 즉시 적용되며, 이미 지급된 달러에는 영향을 주지 않습니다</li>
-          <li>연습 게임은 하루에 한 번만 계산합니다. 같은 날 여러 번 풀어도 하루로 세고, 점수는 상관없습니다</li>
+          <li>연습 게임은 별로 계산합니다. 60점부터 통과이고 하 1개 · 중 2개 · 상 3개에 쉬움 1배 · 보통 2배 · 어려움 3배를 곱합니다. 하루에 가장 잘한 게임 하나만 세고, 4일 연속으로 하면 보너스 별 6개를 더합니다</li>
           <li>수동 지급/차감도 가능합니다 (달러 지급 페이지에서)</li>
         </ul>
       </div>

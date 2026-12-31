@@ -27,6 +27,8 @@ export interface DollarCondition {
   type: 'attendance' | 'homework' | 'test' | 'practice' | 'attitude' | 'custom';
   /** First week it counts for, so adding a condition never pays out weeks that are already over. */
   startWeek?: string;
+  /** Practice only: stars to collect per class day for the full amount. */
+  dailyStars?: number;
 }
 
 export type HomeworkDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
@@ -83,8 +85,9 @@ export interface TestRecord {
   unitAssessmentScore?: number | null;
   submittedAt?: string;
   reviewNote?: string;
-  /** Played in the practice version: listed as a record, but kept out of XP, stars and averages. */
+  /** Played in the practice version: earns stars, but is kept out of lesson completion and averages. */
   practiceOnly?: boolean;
+  quizLevel?: 'easy' | 'normal' | 'hard';
   quizVersion?: string;
   quizStartedAt?: string;
   quizCorrectCount?: number;

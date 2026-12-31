@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       subject: `${lesson.course_id} ${lesson.lesson_id} 연습 퀴즈`, score: result.score, maxScore: 100,
       submittedByStudent: true, status: 'confirmed', confirmedAt: now.toISOString(),
       week: getWeekKey(now), date: koreanDateStr(now), submittedAt: now.toISOString(),
-      kind: 'quiz-practice', ...(ticket.practiceOnly && { practiceOnly: true }), quizVersion: lesson.version, quizStartedAt: result.submission.startedAt,
+      kind: 'quiz-practice', ...(ticket.practiceOnly && { practiceOnly: true }), ...(ticket.level && { quizLevel: ticket.level }), quizVersion: lesson.version, quizStartedAt: result.submission.startedAt,
       quizCorrectCount: result.correctCount, quizDurationSeconds: result.durationSeconds,
       quizReview: result.review,
     };

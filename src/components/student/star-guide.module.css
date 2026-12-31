@@ -1,0 +1,15 @@
+.guide { background: #fff; border-radius: 20px; padding: 16px 20px; box-shadow: 0 4px 16px #1e293b12; color: #3c3c3c; }
+.guide summary { cursor: pointer; font-size: 17px; font-weight: 900; color: #8a5a00; min-height: 32px; }
+.guide ol { margin: 10px 0 14px; padding-left: 24px; list-style: decimal; font-size: 15px; line-height: 1.8; }
+.guide table { width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; font-size: 15px; }
+.guide caption { padding-bottom: 6px; font-size: 13px; font-weight: 700; color: #64748b; }
+.guide th { padding: 8px 4px; border-radius: 10px; background: #f1f5f9; font-weight: 800; }
+.guide th small { display: block; font-size: 12px; font-weight: 600; color: #64748b; }
+.guide td { padding: 8px 4px; border-radius: 10px; background: #fff7dc; color: #7a4d00; font-weight: 900; }
+.guide p { margin: 12px 0 0; font-size: 14px; line-height: 1.7; }
+.week { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-bottom: 12px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
+.week progress { width: 100%; height: 14px; accent-color: #ffc800; }
+.streak { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
+.streak span { display: flex; gap: 6px; }
+.streak i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e2e8f0; color: #475569; font-size: 13px; font-style: normal; font-weight: 900; }
+.streak i[data-done=true] { background: #ffc800; color: #5c3b00; }

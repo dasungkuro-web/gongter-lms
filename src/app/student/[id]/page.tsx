@@ -268,7 +268,7 @@ export default function StudentDashboard() {
                     {c.type === 'attendance' && `출석 ${attDays}일`}
                     {c.type === 'homework' && (approvedHW > 0 ? `${approvedHW}일 승인 완료` : pendingHW > 0 ? `${pendingHW}일 대기중` : '미제출')}
                     {c.type === 'test' && (lastTest ? (lastTest.status === 'confirmed' ? `${lastTest.score}점 확정` : '확정 대기중') : '미응시')}
-                    {c.type === 'practice' && `연습 게임 ${progress.practiceCount}일 / ${progress.total}일`}
+                    {c.type === 'practice' && `별 ${c.count} / ${c.total}개`}
                     {c.type === 'attitude' && '교사 평가'}
                   </div>
                 </div>

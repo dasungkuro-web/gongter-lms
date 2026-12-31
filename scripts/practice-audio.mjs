@@ -31,8 +31,9 @@ const { answerToRead, audioFile, isEnglish } = load('src/components/student/prac
 
 // The same texts TextbookQuizPlayer.tsx passes to speakEnglish.
 const phrases = new Set(["Let's go!"]);
-for (const [courseId, times] of Object.entries(textbookQuizCoverage())) for (const time of times)
-  for (const question of buildTextbookLesson(courseId, time).questions) {
+const levels = [undefined, 'easy', 'standard', 'challenge'].map(level => level && Array(6).fill(level));
+for (const [courseId, times] of Object.entries(textbookQuizCoverage())) for (const time of times) for (const level of levels)
+  for (const question of buildTextbookLesson(courseId, time, level).questions) {
     const parts = question.prompt.split('\n\n');
     const [instruction, ...cueLines] = (parts.length >= 3 ? parts.at(-1) : question.prompt).split('\n');
     const texts = [cueLines.length ? cueLines.find(isEnglish) : instruction, ...question.options, ...(question.matchLabels || []),

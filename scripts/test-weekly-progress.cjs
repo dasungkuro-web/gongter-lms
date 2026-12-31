@@ -48,14 +48,18 @@ state.attendanceRecords.push({studentId:student.id,date:'2026-09-15',status:'pre
 p=getWeeklyProgress(state,student,'2026-W38');assert(p.earned<=p.maximum);assert.equal(p.attendanceCount,2);assert.equal(p.homeworkCount,2);
 const next = getWeeklyProgress(state,student,'2026-W39');assert.equal(next.earned,0);assert.equal(next.attendanceCount,0);assert.equal(next.homeworkCount,0);assert.equal(next.testCount,0);
 {
-  // Practice days: replays on one day count once, both versions count, other weeks and students do not.
-  const quiz=(id,date,extra={})=>({id,studentId:student.id,date,subject:'GK003 교재 TIME 01 연습 퀴즈',status:'confirmed',score:0,maxScore:100,kind:'quiz-practice',...extra});
-  const played={...state,awardRecords:[],testRecords:[quiz('q1','2026-09-14'),quiz('q2','2026-09-14',{practiceOnly:true}),quiz('q3','2026-09-08'),quiz('q4','2026-09-15',{studentId:'other'})],
+  // Practice stars: grade times level, best game of each day, both versions; other weeks and students do not count.
+  const quiz=(date,score,quizLevel,extra={})=>({id:date+score+quizLevel,studentId:student.id,date,subject:'GK003 교재 TIME 01 연습 퀴즈',status:'confirmed',score,maxScore:100,kind:'quiz-practice',quizLevel,...extra});
+  const played={...state,awardRecords:[],testRecords:[quiz('2026-09-14',100,'easy'),quiz('2026-09-14',60,'easy'),quiz('2026-09-08',100,'hard'),quiz('2026-09-15',100,'hard',{studentId:'other'}),quiz('2026-09-15',40,'hard')],
     dollarConditions:[{id:'p',name:'연습 게임',amount:4,description:'',enabled:true,type:'practice',startWeek:'2026-W38'}]};
   let r=getWeeklyProgress(played,student,'2026-W38');
-  assert.equal(r.practiceCount,1);assert.equal(r.testCount,0);assert.equal(r.earned,2);
-  played.testRecords.push(quiz('q5','2026-09-16',{practiceOnly:true}),quiz('q6','2026-09-17'));
-  r=getWeeklyProgress(played,student,'2026-W38');assert.equal(r.practiceCount,2);assert.equal(r.earned,4);assert.equal(r.breakdown[0].met,true);
+  assert.equal(r.practiceStars,3);assert.equal(r.practiceGoal,12);assert.equal(r.testCount,0);assert.equal(r.earned,1);
+  played.testRecords.push(quiz('2026-09-16',92,'hard',{practiceOnly:true}));
+  r=getWeeklyProgress(played,student,'2026-W38');assert.equal(r.practiceStars,12);assert.equal(r.earned,4);assert.equal(r.breakdown[0].met,true);
+  played.testRecords.push(quiz('2026-09-17',92,'hard'));
+  r=getWeeklyProgress(played,student,'2026-W38');assert.equal(r.practiceStars,27,'the 4th day in a row adds 6 stars');assert.equal(r.earned,4,'never above the maximum');
+  played.dollarConditions[0].dailyStars=9;played.testRecords.pop();
+  r=getWeeklyProgress(played,student,'2026-W38');assert.equal(r.breakdown[0].total,18);assert.equal(r.earned,3);
   assert.equal(getWeeklyProgress(played,student,'2026-W37').earned,0,'weeks before the condition started pay nothing');
 }
 const before=structuredClone(state);

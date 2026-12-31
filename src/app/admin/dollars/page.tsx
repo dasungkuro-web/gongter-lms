@@ -518,7 +518,7 @@ export default function DollarsPage() {
                 </thead>
                 <tbody>
                   {state.students.map((student, idx) => {
-                    const { attendanceCount, homeworkCount, testCount, practiceCount, total } = getAchievementCounts(student.id);
+                    const { attendanceCount, homeworkCount, testCount, practiceStars, practiceGoal, total } = getAchievementCounts(student.id);
                     const bonusEarned = bonusConditions.reduce((s, c) => s + (conditionMet(student.id, c.type) ? c.amount : 0), 0);
                     const bonusMet = bonusConditions.filter(c => conditionMet(student.id, c.type)).length;
 
@@ -544,7 +544,7 @@ export default function DollarsPage() {
                           )}
                         </td>
                         {showPractice && <td style={{ padding: '12px 14px', textAlign: 'center', fontSize: 12, color: '#64748b' }}>
-                          <span style={{ fontWeight: 700, color: practiceCount > 0 ? '#0369a1' : '#94a3b8' }}>{practiceCount}/{total}</span>
+                          <span style={{ fontWeight: 700, color: practiceStars > 0 ? '#0369a1' : '#94a3b8' }}>⭐ {practiceStars}/{practiceGoal}</span>
                         </td>}
                         {bonusConditions.length > 0 && (
                           <td style={{ padding: '12px 14px', textAlign: 'center' }}>

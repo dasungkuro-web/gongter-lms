@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type DragEvent, type TouchEvent } from 'react';
-import { Heart, Star, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Heart, Star, Volume2, VolumeX, X } from 'lucide-react';
 import type { QuizLesson, QuizQuestion } from '@/lib/practice-bridge/quiz';
 import type { TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings';
 import { stageAt, textbookStages } from '@/lib/practice-bridge/textbook-stages';
-import { MAX_HEARTS, REFILL_HEARTS, XP_PER_CORRECT, starsForScore } from '@/lib/practice-bridge/game-progress';
+import { MAX_HEARTS, REFILL_HEARTS } from '@/lib/practice-bridge/game-progress';
+import { gradeOf, levelOf, PASS_SCORE, starsOf, type QuizLevel } from '@/lib/practice-bridge/stars';
 import PracticeMascot from './PracticeMascot';
 import { answerToRead, isEnglish, playEffect, speakEnglish, stopSpeech, unlockAudio } from './practice-audio';
 import styles from './textbook-quiz-player.module.css';
@@ -32,7 +33,7 @@ function correctAnswer(question: QuizQuestion, selected: string[], typedChalleng
   return selected.length === question.answer.length && selected.every((part, index) => part === question.answer[index]);
 }
 
-export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = false }: { studentId: string; ticket: string; practiceOnly?: boolean }) {
+export default function TextbookQuizPlayer({ studentId, ticket, level: levelId, practiceOnly = false }: { studentId: string; ticket: string; level?: QuizLevel; practiceOnly?: boolean }) {
   const [lesson, setLesson] = useState<QuizLesson | null>(null);
   const [phase, setPhase] = useState<'loading' | 'stage' | 'question' | 'hearts' | 'review' | 'result' | 'error'>('loading');
   const [loadError, setLoadError] = useState('');
@@ -44,7 +45,6 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
   const [activeMatch, setActiveMatch] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
-  const [xp, setXp] = useState(0);
   const [hearts, setHearts] = useState(MAX_HEARTS);
   const [missed, setMissed] = useState<number[]>([]);
   const [detour, setDetour] = useState<Detour | null>(null);
@@ -196,8 +196,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
     setStreak(run);
     setBestStreak(current => Math.max(current, run));
     if (detour) return;
-    if (correct) setXp(current => current + XP_PER_CORRECT);
-    else {
+    if (!correct) {
       setHearts(current => Math.max(0, current - 1));
       setMissed(current => [...current, index]);
     }
@@ -311,7 +310,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
   const isGrammar = /^(Basic|Intermediate) /.test(lesson.course_id);
   const stageNames = lesson.stageSizes ? textbookStages.map(stage => stage.name) : isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
     : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기'];
-  const levelNames: Record<TextbookDifficulty, string> = { easy: '🌱 쉬움', standard: '⭐ 보통', challenge: '🔥 도전' };
+  const level = levelOf({ quizLevel: levelId });
   const skillSummary = result?.review.reduce((summary, item) => {
     if (item.skill) {
       summary[item.skill].total++;
@@ -321,7 +320,10 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
   }, { vocabulary: { correct: 0, total: 0 }, structure: { correct: 0, total: 0 }, story: { correct: 0, total: 0 } });
   const total = lesson.questions.length;
   const percent = result ? 100 : (index + (checked && !detour ? 1 : 0)) / total * 100;
-  const stars = result ? starsForScore(result.score) : 0;
+  const grade = result ? gradeOf(result.score) : undefined;
+  const stars = grade?.stars ?? 0;
+  const earned = result ? starsOf({ score: result.score, quizLevel: levelId }) : 0;
+  const passCount = Math.ceil(total * PASS_SCORE / 100);
   const praise = streak >= 10 ? '대단해요!' : streak >= 5 ? '멋져요!' : streak >= 3 ? '잘하고 있어요!' : '정답이에요!';
   return <main className={styles.shell}>
     <header className={styles.top}>
@@ -338,7 +340,8 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
         <PracticeMascot size={150} mood={stageIndex ? 'cheer' : 'happy'} />
         <span className={styles.badge}>{stageIndex + 1} / {stageCount} 단계</span>
         <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
-        <p>{lesson.stageSizes?.[stageIndex] ?? 5}문제 · {levelNames[difficulty]}</p>
+        <p>{lesson.stageSizes?.[stageIndex] ?? 5}문제 · {level.icon} {level.name}</p>
+        {stageIndex === 0 && <p><b>{PASS_SCORE}점부터 통과 · 별 최대 {3 * level.times}개</b></p>}
         <p className={styles.note}>{lesson.course_id} · {lesson.lesson_id}{isGrammar && stageIndex === 0 && <><br />{lesson.content_notice}</>}</p>
         {practiceOnly && stageIndex === 0 && <p className={styles.note}>연습 버전이에요. 결과는 연습 기록에 남아요.</p>}
       </section>
@@ -461,17 +464,17 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
         <div className={styles.confetti} aria-hidden="true">{Array.from({ length: 14 }, (_, piece) => <i key={piece} />)}</div>
         <div className={styles.finish}>
           <PracticeMascot size={150} mood="cheer" />
-          <div className={styles.stars} role="img" aria-label={`별 ${stars}개`}>{[1, 2, 3].map(star =>
+          <div className={styles.stars} role="img" aria-label={grade ? `등급 ${grade.name}` : '아직 통과 전'}>{[1, 2, 3].map(star =>
             <Star key={star} size={star === 2 ? 58 : 46} color={star <= stars ? '#e5a800' : '#cbd5e1'} fill={star <= stars ? '#ffc800' : '#e5e9ed'} />)}</div>
-          <h1>{result.score === 100 ? '완벽해요!' : practiceOnly ? '연습 완료!' : '레슨 완료!'}</h1>
+          <h1>{result.score === 100 ? '완벽해요!' : grade ? '통과했어요!' : '조금만 더 하면 통과!'}</h1>
         </div>
         <div className={styles.tiles}>
-          {practiceOnly ? <div><span>맞힌 문제</span><strong>{result.correctCount}/{total}</strong></div>
-            : <div><span>획득 XP</span><strong><Zap size={20} fill="currentColor" aria-hidden />{xp}</strong></div>}
-          <div><span>점수</span><strong>{result.score}점</strong></div>
-          <div><span>걸린 시간</span><strong>{Math.floor(result.seconds / 60)}:{String(result.seconds % 60).padStart(2, '0')}</strong></div>
+          <div><span>받은 별</span><strong><Star size={20} fill="currentColor" aria-hidden />{earned}</strong></div>
+          <div><span>내 점수</span><strong>{result.score}점</strong></div>
+          <div><span>등급</span><strong>{grade?.name ?? '도전 중'}</strong></div>
         </div>
-        <p className={styles.saved}>{total}문제 중 {result.correctCount}문제 정답 · 최고 {bestStreak}문제 연속 정답<br />{practiceOnly ? '결과가 연습 기록에 저장됐어요.' : '결과가 공터 LMS에 저장됐어요.'}</p>
+        <p className={styles.starSum}>{grade ? `${grade.name} 별 ${grade.stars}개 × ${level.name} ${level.times}배 = 별 ${earned}개` : `${passCount}문제를 맞히면 통과예요. 다시 도전해 봐요!`}</p>
+        <p className={styles.saved}>{total}문제 중 {result.correctCount}문제 정답 · 최고 {bestStreak}문제 연속 정답 · {Math.floor(result.seconds / 60)}분 {result.seconds % 60}초<br />{practiceOnly ? '결과가 연습 기록에 저장됐어요.' : '결과가 공터 LMS에 저장됐어요.'}</p>
         {skillSummary && <div className={styles.skillSummary}>
           {([['vocabulary', '어휘'], ['structure', '문장 구조'], ['story', '이야기 이해']] as const)
             .filter(([skill]) => skillSummary[skill].total > 0).map(([skill, name]) => <div key={skill}>
@@ -490,7 +493,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, practiceOnly = f
       <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={event => event.stopPropagation()}>
         <PracticeMascot size={110} mood={result ? 'happy' : 'sad'} />
         <h2 id="leave-title">{result ? '학습 길로 돌아갈까요?' : '지금 나가면 푼 문제가 사라져요'}</h2>
-        <p>{result ? '점수는 이미 저장됐어요.' : `${total}문제를 모두 풀어야 ${practiceOnly ? '연습 기록이' : '점수와 XP가'} 저장돼요.`}</p>
+        <p>{result ? '점수는 이미 저장됐어요.' : `${total}문제를 모두 풀어야 ${practiceOnly ? '연습 기록이' : '점수와 별이'} 저장돼요.`}</p>
         <button type="button" autoFocus className={styles.mainButton} onClick={() => setLeaving(false)}>계속 풀기</button>
         <a href={backUrl}>나가기</a>
       </div>

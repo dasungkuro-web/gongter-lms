@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Flame, Play, Star, Trophy, Zap } from 'lucide-react';
+import { Check, Flame, Play, Star, Trophy } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { koreanDateStr } from '@/lib/utils';
-import { lessonKey, practiceProgress, starsForScore } from '@/lib/practice-bridge/game-progress';
+import { lessonKey, practiceProgress } from '@/lib/practice-bridge/game-progress';
+import { quizLevels } from '@/lib/practice-bridge/stars';
 import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
 import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
 import PracticeMascot from './PracticeMascot';
@@ -43,7 +44,7 @@ function pendingBooks(coverage: Coverage) {
   });
 }
 
-/** The practice version shows the same lessons without scores; its results are listed separately and earn no XP or stars. */
+/** The practice version shows the same lessons without marking them as passed; its results are listed separately. */
 export default function PracticePath({ studentId, practiceOnly = false }: { studentId: string; practiceOnly?: boolean }) {
   const { state } = useStore();
   const [coverage, setCoverage] = useState<Coverage | null>(null);
@@ -94,7 +95,7 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
   return <section className={styles.path} aria-label={practiceOnly ? '연습 버전' : '교재 학습 길'}>
     {!practiceOnly && <><div className={styles.stats}>
       <div><Flame size={26} fill="#ff9600" color="#ff9600" aria-hidden /><strong>{progress.streak}</strong><span>일 연속</span></div>
-      <div><Zap size={26} fill="#ffc800" color="#e5a800" aria-hidden /><strong>{progress.xp.toLocaleString()}</strong><span>XP</span></div>
+      <div><Star size={26} fill="#ffc800" color="#e5a800" aria-hidden /><strong>{progress.stars.toLocaleString()}</strong><span>모은 별</span></div>
     </div>
     <ol className={styles.week} aria-label="이번 주 학습">
       {progress.week.map(day => <li key={day.date} data-done={day.done} data-today={day.today}>
@@ -122,30 +123,29 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
 
     <ol className={styles.nodes}>
       {times.map((time, index) => {
-        const score = bestOf(time);
-        const done = score !== undefined;
-        const stars = done ? starsForScore(score) : 0;
+        const best = bestOf(time);
+        const done = best !== undefined;
         const status = done ? 'done' : time === current ? 'current' : 'open';
         return <li key={time}>
           <div className={styles.node} style={{ transform: `translateX(${zigzag[index % zigzag.length]}px)` }}>
             {status === 'current' && <span className={styles.flag}>시작!</span>}
             <button type="button" data-status={status} aria-expanded={selected === time}
-              aria-label={`TIME ${timeLabel(time)}${done ? ` 완료, 최고 ${score}점` : ''}`}
+              aria-label={`TIME ${timeLabel(time)}${done ? ` 통과, 별 ${best.stars}개` : ''}`}
               onClick={() => setPicked({ courseId, volume, time })}>
               {done ? <Check size={34} strokeWidth={4} aria-hidden /> : status === 'current'
                 ? <Play size={32} fill="currentColor" aria-hidden /> : <b>{time}</b>}
             </button>
-            <span className={styles.stars} aria-hidden="true">{done && [1, 2, 3].map(star =>
-              <Star key={star} size={17} color={star <= stars ? '#e5a800' : '#cbd5e1'} fill={star <= stars ? '#ffc800' : '#e2e8f0'} />)}</span>
+            <span className={styles.stars} aria-hidden="true">{done && <><Star size={17} color="#e5a800" fill="#ffc800" />{best.stars}</>}</span>
             {index % 8 === 2 && <span className={styles.mascotLeft}><PracticeMascot size={88} /></span>}
             {index % 8 === 6 && <span className={styles.mascotRight}><PracticeMascot size={88} mood="cheer" /></span>}
           </div>
           {selected === time && <div className={styles.card}>
             <strong>TIME {timeLabel(time)}</strong>
-            <p>{done ? `최고 ${score}점 · 다시 풀어 별을 모아 보세요` : `단어 · 문장 · 이야기 ${textbookQuestionCount}문제`}</p>
+            <p>{textbookQuestionCount}문제 · 어려울수록 별을 더 많이 받아요</p>
             {/* The start route creates a lesson, so it must not be prefetched by next/link. */}
-            <a href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}${practiceOnly ? '&mode=practice' : ''}`}>
-              {practiceOnly ? '연습하기' : done ? '다시 도전하기' : '시작하기'}</a>
+            {quizLevels.map(level => <a key={level.id} href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}&level=${level.id}${practiceOnly ? '&mode=practice' : ''}`}>
+              <span>{level.icon} {level.name}</span>
+              <small>{best?.grades[level.id] ? `통과! 별 ${best.grades[level.id]! * level.times}개` : `별 최대 ${3 * level.times}개`}</small></a>)}
           </div>}
         </li>;
       })}

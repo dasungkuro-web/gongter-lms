@@ -50,7 +50,7 @@ export default function TextbookPracticeOverview() {
 
   return <section style={{ background: 'white', border: '1px solid #d1fae5', borderRadius: 16, padding: 18 }}>
     <h2 style={{ margin: '0 0 8px', fontSize: 19 }}>공터 교재 문제은행</h2>
-    <p style={{ margin: '0 0 12px', color: '#475569', fontSize: 13 }}>등록된 교재 TIME마다 {textbookQuestionCount}문항을 제공합니다. 관리자가 과정별 여섯 단계 난이도를 정하면 해당 과정의 모든 TIME에 적용됩니다.</p>
+    <p style={{ margin: '0 0 12px', color: '#475569', fontSize: 13 }}>등록된 교재 TIME마다 {textbookQuestionCount}문항을 제공합니다. 학생은 쉬움·보통·어려움을 고릅니다. 아래 여섯 단계 난이도는 학생이 보통을 골랐을 때 적용됩니다.</p>
     {summary ? <>
       <strong style={{ color: '#047857' }}>{summary.questionCount.toLocaleString()}문항 · 교재 TIME {summary.lessonCount}개</strong>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
@@ -59,7 +59,7 @@ export default function TextbookPracticeOverview() {
         </span>)}
       </div>
       <div style={{ marginTop: 20, borderTop: '1px solid #e2e8f0', paddingTop: 18 }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>관리자 난이도 설정</h3>
+        <h3 style={{ margin: '0 0 10px', fontSize: 17 }}>보통 난이도 설정</h3>
         <label style={{ display: 'grid', gap: 6, maxWidth: 220, fontSize: 13, fontWeight: 700 }}>교재 과정
           <select value={courseId} onChange={event => { const next = event.target.value; setCourseId(next); setDraft([...(summary.settings[next] || defaultLevels)]); setNotice(''); }}
             style={{ minHeight: 40, borderRadius: 9, border: '1px solid #cbd5e1', padding: 8 }}>

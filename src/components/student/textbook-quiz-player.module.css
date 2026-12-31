@@ -90,6 +90,7 @@
 .tiles div:nth-child(3) { background: #0b6fa4; color: #0b6fa4; }
 .tiles span { display: block; padding: 5px 2px 6px; color: #fff; font-size: 13px; font-weight: 800; }
 .tiles strong { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 56px; border-radius: 13px; background: #fff; font-size: 21px; }
+.starSum { margin: 16px 0 0; border-radius: 14px; background: #fff7dc; padding: 13px; text-align: center; color: #7a4d00; font-weight: 900; }
 .saved { margin: 16px 0; text-align: center; color: #5f6b76; line-height: 1.7; }
 .skillSummary { display: grid; gap: 8px; }
 .skillSummary > div { display: flex; justify-content: space-between; border-radius: 13px; background: #f5f6f7; padding: 12px 15px; }

@@ -27,7 +27,7 @@
 .node button[data-status='current'] { background: #58cc02; color: #fff; box-shadow: 0 8px 0 #46a302; outline: 7px solid #e1f5cf; outline-offset: 5px; }
 .node button:active { transform: translateY(6px); box-shadow: 0 2px 0 #9aa6b1; }
 .node button:focus-visible { outline: 4px solid #1cb0f6; outline-offset: 5px; }
-.stars { display: flex; height: 18px; margin-top: 13px; }
+.stars { display: flex; align-items: center; gap: 3px; height: 18px; margin-top: 13px; color: #8a5a00; font-size: 14px; font-weight: 900; }
 .flag { position: absolute; top: -42px; z-index: 2; white-space: nowrap; background: #fff; border: 2px solid #d7dde3; border-radius: 11px; padding: 5px 12px; color: #3f8f04; font-weight: 900; font-size: 14px; animation: bob 1.2s ease-in-out infinite alternate; pointer-events: none; }
 .mascotLeft, .mascotRight { position: absolute; top: -8px; pointer-events: none; }
 .mascotLeft { right: 112px; }
@@ -35,7 +35,8 @@
 .card { box-sizing: border-box; width: min(320px, 100%); margin: 8px 0 34px; padding: 17px; border-radius: 18px; background: #3f8f04; color: #fff; }
 .card strong { font-size: 19px; }
 .card p { margin: 5px 0 14px; font-size: 14px; }
-.card a { display: block; text-align: center; border-radius: 14px; border-bottom: 4px solid #cfe3bd; background: #fff; color: #3f8f04; padding: 13px; font-size: 17px; font-weight: 900; text-decoration: none; }
+.card a { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; border-radius: 14px; border-bottom: 4px solid #cfe3bd; background: #fff; color: #3f8f04; padding: 13px; font-size: 17px; font-weight: 900; text-decoration: none; }
+.card a small { font-size: 13px; color: #8a5a00; }
 .trophy { gap: 8px; color: #94a3b8; font-size: 14px; font-weight: 800; margin-top: 18px; }
 .trophy span { color: #64748b; }
 .trophy[data-done='true'] { color: #e5a800; }
