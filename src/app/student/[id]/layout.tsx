@@ -31,6 +31,7 @@ export default function StudentIdLayout({ children }: { children: React.ReactNod
 
   // The quiz player fills the screen, so the header and tab bar would cover its controls.
   if (pathname === `/student/${id}/practice/textbook/play`) return <>{children}</>;
+  if (new RegExp(`^/student/${id}/practice/vocab/\\d+/lesson/\\d+/part/\\d+$`).test(pathname)) return <>{children}</>;
 
   return (
     <div style={{ minHeight: '100vh', background: '#f0f9ff', paddingBottom: 'calc(80px + env(safe-area-inset-bottom))', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'] }}>
