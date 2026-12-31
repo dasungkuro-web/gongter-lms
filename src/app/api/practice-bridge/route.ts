@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const student = await readStudent(ticket.studentId);
     if (!student) return NextResponse.json({ error: '학생을 찾을 수 없어요.' }, { status: 404 });
     const recordId = `quiz-${result.submission.id}`;
-    const existing = await readPracticeRecord(recordId);
+    const existing = ticket.practiceOnly ? null : await readPracticeRecord(recordId);
     if (existing) {
       if (existing.kind !== 'quiz-practice' || existing.studentId !== student.id ||
         existing.quizStartedAt !== result.submission.startedAt ||
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       quizCorrectCount: result.correctCount, quizDurationSeconds: result.durationSeconds,
       quizReview: result.review,
     };
-    await writePracticeRecord(record);
+    if (!ticket.practiceOnly) await writePracticeRecord(record);
     return NextResponse.json({ record, returnUrl: new URL(`/student/${student.id}/practice`, request.url).toString() });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : '결과를 저장하지 못했어요.' }, { status: 400 });

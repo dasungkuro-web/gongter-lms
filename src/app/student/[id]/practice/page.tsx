@@ -26,6 +26,9 @@ export default function StudentPracticePage() {
     .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
   if (!student) return <p>학생을 찾을 수 없어요.</p>;
   return <div style={{ maxWidth: 720, margin: '0 auto', display: 'grid', gap: 16 }}>
+    <Link href={`/student/${id}/practice/free`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 20px', borderRadius: 20, border: '2px solid #1cb0f6', background: 'white', color: '#0b6e9e', textDecoration: 'none' }}>
+      <span><strong style={{ fontSize: 17 }}>연습 버전</strong><span style={{ display: 'block', marginTop: 3, fontSize: 13, color: '#64748b' }}>점수 저장 없이 편하게 연습해요</span></span><strong aria-hidden>→</strong>
+    </Link>
     <PracticePath studentId={id} />
     {status?.assignedCount ? <section style={{ background: 'white', borderRadius: 20, padding: 22, boxShadow: '0 4px 16px #1e293b12' }}>
       <div style={{ fontSize: 12, fontWeight: 800, color: '#6366f1' }}>선생님 지정 · 컴퓨터 진도 TIME</div>

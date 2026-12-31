@@ -24,6 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!lesson) return NextResponse.redirect(new URL(`/student/${id}/practice?textbookUnavailable=1`, request.url));
     await savePracticeLesson(lesson);
     const ticket = signTicket({ purpose: 'practice-launch', studentId: id, studentName: student.name, lessonVersion: lesson.version,
+      ...(query.get('mode') === 'practice' && { practiceOnly: true }),
       expiresAt: Date.now() + 2 * 60 * 60 * 1000 });
     const destination = new URL(`/student/${id}/practice/textbook/play`, request.url);
     destination.searchParams.set('ticket', ticket);

@@ -15,7 +15,7 @@ function load(file) {
   const mod = { exports: {} }; cache.set(file, mod);
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule: true } }).outputText;
   const req = name => {
-    if (name.startsWith('@/')) return load(path.resolve('src', name.slice(2)));
+    if (name.startsWith('@/')) return load([name, name + '.ts'].map(item => path.resolve('src', item.slice(2))).find(fs.existsSync));
     if (!name.startsWith('.')) return requireModule(name);
     const base = path.resolve(path.dirname(file), name);
     const target = [base, `${base}.ts`, `${base}.json`].find(fs.existsSync);
@@ -196,6 +196,28 @@ assert.equal(beforePractice.week[0].date, '2026-12-28');
 assert.deepEqual(beforePractice.latest, { courseName: 'GK003', time: 1 });
 assert.equal(game.practiceProgress(played4, 's1', '2026-12-31').streak, 0);
 assert.equal(game.practiceProgress([played('2026-12-31', 'x', 0, 0), played('2027-01-01', 'x', 0, 0)], 's1', '2027-01-01').streak, 2);
+// The practice version grades the answers but must never write a record.
+const bridge = load('src/app/api/practice-bridge/route.ts');
+const bridgeFetch = globalThis.fetch;
+try {
+  for (const practiceOnly of [true, false]) {
+    const writes = [];
+    const playedLesson = buildTextbookLesson('BASIC1', 1);
+    globalThis.fetch = async (url, options = {}) => {
+      if (options.method) writes.push(String(url));
+      const body = url.includes('/practiceLessons/') ? playedLesson : url.includes('/students/') ? { id: 's1788498346974', name: '테스트' } : null;
+      return { ok: true, json: async () => body };
+    };
+    const launch = signTicket({ purpose: 'practice-launch', studentId: 's1788498346974', lessonVersion: playedLesson.version,
+      expiresAt: Date.now() + 60000, ...(practiceOnly && { practiceOnly }) });
+    const response = await bridge.POST(new Request('http://localhost/api/practice-bridge', { method: 'POST', body: JSON.stringify({ ticket: launch,
+      submission: { id: randomUUID(), startedAt: new Date(Date.now() - 60000).toISOString(), contentVersion: playedLesson.version,
+        difficulties: playedLesson.stageDifficulties, answers: playedLesson.questions.map(q => ({ questionId: q.id, selected: [...q.answer] })) } }) }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).record.score, 100);
+    assert.equal(writes.length, practiceOnly ? 0 : 1);
+  }
+} finally { globalThis.fetch = bridgeFetch; }
 const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);
 console.log('Coverage:', Object.fromEntries(Object.entries(coverage).map(([id, times]) => [id, times.length])));
 console.log('PASS: signed launch, ' + lessonCount + ' textbook TIME lessons with 25 questions, skill coverage, card ordering and difficulty-aware grading');

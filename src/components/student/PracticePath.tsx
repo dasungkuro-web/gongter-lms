@@ -43,7 +43,8 @@ function pendingBooks(coverage: Coverage) {
   });
 }
 
-export default function PracticePath({ studentId }: { studentId: string }) {
+/** The practice version shows the same lessons without scores, and nothing played there is saved. */
+export default function PracticePath({ studentId, practiceOnly = false }: { studentId: string; practiceOnly?: boolean }) {
   const { state } = useStore();
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   const [error, setError] = useState('');
@@ -77,10 +78,10 @@ export default function PracticePath({ studentId }: { studentId: string }) {
   const courseId = picked?.courseId ?? latestCourse ?? courses.find(course => course === bookCourse) ?? courses[0];
   const courseName = textbookCourseName(courseId);
   const allTimes = coverage[courseId];
-  const bestOf = (time: number) => progress.best.get(lessonKey(courseName, time));
+  const bestOf = (time: number) => practiceOnly ? undefined : progress.best.get(lessonKey(courseName, time));
   const volumes = [...new Set(allTimes.map(volumeOf))];
   // Continue after the lesson played last, then fall back to anything still unplayed.
-  const lastTime = courseId === latestCourse ? progress.latest!.time : 0;
+  const lastTime = !practiceOnly && courseId === latestCourse ? progress.latest!.time : 0;
   const upcoming = allTimes.find(time => time > lastTime && bestOf(time) === undefined)
     ?? allTimes.find(time => bestOf(time) === undefined) ?? allTimes[0];
   const volume = picked?.volume ?? volumeOf(upcoming);
@@ -90,8 +91,8 @@ export default function PracticePath({ studentId }: { studentId: string }) {
   const cleared = times.filter(time => bestOf(time) !== undefined).length;
   const pending = pendingBooks(coverage);
 
-  return <section className={styles.path} aria-label="교재 학습 길">
-    <div className={styles.stats}>
+  return <section className={styles.path} aria-label={practiceOnly ? '연습 버전' : '교재 학습 길'}>
+    {!practiceOnly && <><div className={styles.stats}>
       <div><Flame size={26} fill="#ff9600" color="#ff9600" aria-hidden /><strong>{progress.streak}</strong><span>일 연속</span></div>
       <div><Zap size={26} fill="#ffc800" color="#e5a800" aria-hidden /><strong>{progress.xp.toLocaleString()}</strong><span>XP</span></div>
     </div>
@@ -99,7 +100,7 @@ export default function PracticePath({ studentId }: { studentId: string }) {
       {progress.week.map(day => <li key={day.date} data-done={day.done} data-today={day.today}>
         <span>{day.label}</span><i>{day.done && <Check size={16} strokeWidth={4} aria-label="학습 완료" />}</i>
       </li>)}
-    </ol>
+    </ol></>}
 
     <div className={styles.pickers}>
       <label>교재 과정
@@ -115,8 +116,8 @@ export default function PracticePath({ studentId }: { studentId: string }) {
     </div>
 
     <header className={styles.unit}>
-      <div><small>교재 학습 길</small><h1>{courseName} {textbookVolumeLabel(courseId, volume)}</h1></div>
-      <strong>{cleared} / {times.length}</strong>
+      <div><small>{practiceOnly ? '연습 버전' : '교재 학습 길'}</small><h1>{courseName} {textbookVolumeLabel(courseId, volume)}</h1></div>
+      {!practiceOnly && <strong>{cleared} / {times.length}</strong>}
     </header>
 
     <ol className={styles.nodes}>
@@ -143,13 +144,13 @@ export default function PracticePath({ studentId }: { studentId: string }) {
             <strong>TIME {timeLabel(time)}</strong>
             <p>{done ? `최고 ${score}점 · 다시 풀어 별을 모아 보세요` : `단어 · 문장 · 이야기 ${textbookQuestionCount}문제`}</p>
             {/* The start route creates a lesson, so it must not be prefetched by next/link. */}
-            <a href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}`}>
-              {done ? '다시 도전하기' : '시작하기'}</a>
+            <a href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}${practiceOnly ? '&mode=practice' : ''}`}>
+              {practiceOnly ? '연습하기' : done ? '다시 도전하기' : '시작하기'}</a>
           </div>}
         </li>;
       })}
-      <li className={styles.trophy} data-done={cleared === times.length}><Trophy size={52} aria-hidden />
-        <span>{cleared === times.length ? '이 권을 모두 완료했어요!' : `완주까지 ${times.length - cleared}개 남았어요`}</span></li>
+      {!practiceOnly && <li className={styles.trophy} data-done={cleared === times.length}><Trophy size={52} aria-hidden />
+        <span>{cleared === times.length ? '이 권을 모두 완료했어요!' : `완주까지 ${times.length - cleared}개 남았어요`}</span></li>}
     </ol>
 
     {pending.length > 0 && <details className={styles.pending}><summary>아직 준비 중인 교재</summary>
