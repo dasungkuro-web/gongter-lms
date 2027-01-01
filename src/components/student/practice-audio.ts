@@ -107,6 +107,9 @@ function speakWithDevice(text: string, onBlocked: (blocked: boolean) => void) {
   // Kept outside the function: some browsers drop an utterance nothing refers to.
   const current = speech = new SpeechSynthesisUtterance(text);
   current.lang = 'en-US';
+  // Some phones read en-US text with the voice of their own region unless an American one is named.
+  const american = window.speechSynthesis.getVoices().filter(voice => voice.lang.replace('_', '-') === 'en-US');
+  current.voice = american.find(voice => voice.default) ?? american.find(voice => /Samantha|Google|Ava|Allison/.test(voice.name)) ?? american[0] ?? null;
   current.rate = 0.9;
   const silent = window.setTimeout(() => { if (speech === current) onBlocked(true); }, 5000);
   current.onstart = () => { window.clearTimeout(silent); onBlocked(false); };

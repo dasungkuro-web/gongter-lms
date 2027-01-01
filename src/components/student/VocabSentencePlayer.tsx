@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Fragment, useEffect, useState } from 'react';
 import { Volume2, X } from 'lucide-react';
-import { checkTyped, checkWriting, fillGap, isCorrect, joinChunks, lessonSteps, orderSentence, shuffle, shuffleChunks, writeId } from '@/lib/vocab-sentences/logic';
+import { checkTyped, checkWriting, fillGap, isCorrect, joinChunks, lessonSteps, orderSentence, shownWord, shuffle, shuffleChunks, writeId } from '@/lib/vocab-sentences/logic';
 import type { ChoiceTask, OrderTask, Step, TypeTask, WordLesson } from '@/lib/vocab-sentences/types';
 import PracticeMascot from './PracticeMascot';
 import { playEffect, SOUND_KEY, speakEnglish, stopSpeech } from './practice-audio';
@@ -106,7 +106,7 @@ function OrderView({ task, label, seed, onDone }: TaskProps<OrderTask>) {
         onClick={() => setPlaced(current => [...current, chunk])}>{chunk}</button>)}</div>
     </section>
     <AnswerFooter disabled={!full} onCheck={() => { setChecked(true); answerSound(correct); }} onNext={() => onDone(joinChunks(placed))}
-      result={checked ? { correct, sentence: orderSentence(task.chunks), notes: [task.note] } : undefined} />
+      result={checked ? { correct, sentence: orderSentence(task), notes: [task.note] } : undefined} />
   </>;
 }
 
@@ -135,7 +135,7 @@ function MeetView({ lesson, label, onDone }: { lesson: WordLesson; label: string
   return <><section className={base.content}>
     <span className={base.badge}>{label}</span>
     <div className={styles.word}><span aria-hidden="true">{lesson.emoji}</span>
-      <h1 lang="en">{lesson.word}</h1><Listen text={lesson.word} /><p>{lesson.meaning}</p></div>
+      <h1 lang="en">{shownWord(lesson)}</h1><Listen text={lesson.word} /><p>{lesson.meaning}</p></div>
     <p className={styles.scene}>{lesson.meet.scene}</p>
     <div className={styles.dialog}>{lesson.meet.dialog.map((turn, index) =>
       <div key={turn.english} className={index % 2 ? styles.right : styles.left}>
@@ -148,6 +148,11 @@ function MeetView({ lesson, label, onDone }: { lesson: WordLesson; label: string
       <Listen text={phrase.example || phrase.english.replace(' / ', ' ')} />
       <div><b lang="en">{phrase.english}</b> <span>{phrase.korean}</span>
         {phrase.example && <p><span lang="en">{phrase.example}</span> <small>{phrase.exampleKorean}</small></p>}</div></li>)}</ul>
+    {lesson.practical && <>
+      <h2 className={styles.subtitle}>실생활에서 이렇게 써요</h2>
+      <ul className={styles.phrases}>{lesson.practical.map(sentence => <li key={sentence.english}>
+        <Listen text={sentence.english} />
+        <div><b lang="en">{sentence.english}</b><p>{sentence.korean}</p></div></li>)}</ul></>}
     </section>
     <footer className={base.footer}><button type="button" className={base.mainButton} onClick={onDone}>문제 풀어 보기</button></footer>
   </>;
@@ -166,7 +171,7 @@ function WriteView({ lesson, label, prompt, onDone }: { lesson: WordLesson; labe
     <span className={base.badge}>{label}</span>
     <p className={styles.scene}>{lesson.emoji} {prompt.scene}</p>
     <h1 className={base.task}>내 문장을 써 보세요.</h1>
-    <p>꼭 넣을 단어: <b lang="en">{lesson.word}</b></p>
+    <p>꼭 넣을 단어: <b lang="en">{shownWord(lesson)}</b></p>
     <p className={styles.hint}>{prompt.hint}</p>
     <textarea aria-label="내가 쓴 문장" lang="en" rows={3} maxLength={200} autoCapitalize="off" autoCorrect="off" spellCheck={false}
       value={text} disabled={submitted} placeholder="영어로 써 보세요"
@@ -238,7 +243,7 @@ export default function VocabSentencePlayer({ lessons, title, backUrl, nextUrl }
   </main>;
 
   const lesson = lessons[screen.word];
-  const label = `${screen.kind === 'task' && screen.retry ? '🔁 다른 상황에서 다시 · ' : ''}${lesson.word} · ${screen.label}`;
+  const label = `${screen.kind === 'task' && screen.retry ? '🔁 다른 상황에서 다시 · ' : ''}${shownWord(lesson)} · ${screen.label}`;
   const percent = index / queue.length * 100;
   return <main className={base.shell}>
     <header className={base.top}>

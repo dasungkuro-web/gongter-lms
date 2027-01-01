@@ -17,7 +17,10 @@ export function shuffleChunks(task: OrderTask, seed: string) {
   return mixed.join('|').startsWith(task.chunks.join('|')) ? [...mixed.slice(1), mixed[0]] : mixed;
 }
 
-export const orderSentence = (chunks: string[]) => chunks.join(' ') + '.';
+export const orderSentence = (task: OrderTask) => task.chunks.join(' ') + (task.end || '.');
+
+/** 학생에게 보여 줄 단어 표기 */
+export const shownWord = (lesson: WordLesson) => lesson.textbook || lesson.word;
 
 export const fillGap = (gap: string, answer: string) => gap.replace('___', answer);
 
@@ -73,4 +76,24 @@ export function describeAnswer(task: Task, answer: string) {
   if (task.kind === 'order') return { prompt: task.korean, selected: answer.split('|').join(' '), expected: task.chunks.join(' ') };
   if (task.kind === 'type') return { prompt: `${task.korean} ${task.gap}`, selected: answer, expected: task.answers[0] };
   return { prompt: [task.scene, task.gap || task.line].filter(Boolean).join(' '), selected: answer, expected: task.options.find(option => option.ok)!.text };
+}
+
+/** 학습 화면의 듣기 버튼이 읽는 모든 글. man은 남자 목소리(Jun)로 읽는다. scripts/vocab-audio.mjs가 이 목록을 녹음한다. */
+export function spokenTexts(lesson: WordLesson): { text: string; man: boolean }[] {
+  const texts = new Map<string, boolean>([[lesson.word, false]]);
+  const add = (text: string, man = false) => { if (!texts.has(text)) texts.set(text, man); };
+  lesson.meet.dialog.forEach((turn, index) => add(turn.english, index % 2 === 1));
+  lesson.practical?.forEach((item, index) => add(item.english, index % 2 === 1));
+  for (const phrase of lesson.meet.phrases) add(phrase.example || phrase.english);
+  for (const { step } of lessonSteps(lesson)) for (const task of [step.task, step.again]) {
+    if (task.kind === 'order') add(orderSentence(task));
+    else if (task.kind === 'type') add(fillGap(task.gap, task.answers[0]));
+    else {
+      const answer = task.options.find(option => option.ok)!.text;
+      if (task.gap) add(fillGap(task.gap, answer));
+      else add(task.line || answer);
+    }
+  }
+  for (const model of lesson.write.flatMap(item => item.models)) add(model);
+  return [...texts].map(([text, man]) => ({ text, man }));
 }
