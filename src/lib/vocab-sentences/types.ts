@@ -2,8 +2,8 @@ export type Option = { text: string; ok?: true; note: string };
 
 /** gap이 있으면 ___ 자리에 들어갈 말을 고른다. */
 export type ChoiceTask = { kind: 'choice'; scene: string; line?: string; ask: string; gap?: string; options: Option[] };
-/** extra는 문장에 필요 없는 카드다. */
-export type OrderTask = { kind: 'order'; korean: string; chunks: string[]; extra?: string; note: string };
+/** extra는 문장에 필요 없는 카드다. end는 문장이 마침표로 끝나지 않을 때만 적는다. */
+export type OrderTask = { kind: 'order'; korean: string; chunks: string[]; end?: '?' | '!'; extra?: string; note: string };
 /** ___ 자리에 배운 표현을 직접 쓴다. answers의 첫 번째가 대표 정답이다. */
 export type TypeTask = { kind: 'type'; korean: string; gap: string; hint: string; answers: string[]; note: string };
 export type Task = ChoiceTask | OrderTask | TypeTask;
@@ -15,11 +15,15 @@ export type Phrase = { english: string; korean: string; example?: string; exampl
 
 export type WordLesson = {
   word: string;
+  /** 교재 색인의 표기(예: be proud of ~). 화면에만 쓰고 읽거나 채점하지 않는다. */
+  textbook?: string;
   /** 자유 문장에서 배운 단어를 쓴 것으로 인정하는 모양 */
   forms: string[];
   meaning: string;
   emoji: string;
   meet: { scene: string; dialog: { who: string; english: string; korean: string }[]; phrases: Phrase[] };
+  /** 일상에서 바로 쓰는 문장 */
+  practical?: { english: string; korean: string }[];
   understand: Step;
   natural: Step;
   expression: Step;

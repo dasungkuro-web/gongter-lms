@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { shownWord } from '@/lib/vocab-sentences/logic';
 import { PARTS_PER_LESSON, WORDS_PER_PART, powerLesson, powerTitle, vocabBase } from '@/lib/vocab-sentences/powervoca';
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string; book: string; lesson: string }> }) {
@@ -17,7 +18,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       {Array.from({ length: PARTS_PER_LESSON }, (_, index) => index + 1).map(part => {
         const words = found.words.slice((part - 1) * WORDS_PER_PART, part * WORDS_PER_PART);
         return <Link key={part} href={`${base}/${book}/lesson/${lesson}/part/${part}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '17px 20px', borderRadius: 16, border: '2px solid #ffc800', background: '#fff7dc', color: '#7a4d00', textDecoration: 'none', fontSize: 17, fontWeight: 800, textAlign: 'left' }}>
-          <span>{part}부 · {words.map(word => word.word).join(', ')}</span><span aria-hidden>→</span>
+          <span>{part}부 · {words.map(shownWord).join(', ')}</span><span aria-hidden>→</span>
         </Link>;
       })}
     </div>
